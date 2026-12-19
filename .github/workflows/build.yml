@@ -183,7 +183,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="${{ github.ref_name }}"
-          mv artifacts/netScope-windows/*.exe .
+          # download-artifact v8 puts a single artifact straight into artifacts/,
+          # so find the .exe files wherever they landed.
+          find artifacts -maxdepth 3 -type f -name '*.exe' -exec mv {} . \;
+          ls -l
           # Unsigned downloads: a checksum is the only way for someone to
           # tell a real one from a tampered copy.
           sha256sum NetScope.exe NetScopeSetup-*.exe > NetScope-checksums.txt
