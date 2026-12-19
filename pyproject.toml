@@ -5,6 +5,8 @@ description = "NetScope – PC Network Activity Monitor desktop app (PySide6)"
 requires-python = ">=3.14"
 dependencies = [
     "PySide6>=6.6,<7",
+    "pyqtgraph>=0.13,<1",
+    "psutil>=7.2,<8",
 ]
 
 [project.optional-dependencies]
@@ -23,6 +25,8 @@ testpaths = ["tests"]
 qt_api = "pyside6"
 python_files = ["test*.py"]
 python_functions = ["test*"]
+# pyqtgraph draws a line that is all NaN (every ping failed) and numpy warns; that is expected.
+filterwarnings = ["ignore:All-NaN slice encountered:RuntimeWarning"]
 
 [tool.ruff]
 line-length = 100

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence
+from PySide6.QtWidgets import QDialog
 
 from netScope import appConfig
-from netScope.services import themeService
+from netScope.services import logFolderService, themeService
 from netScope.ui.mainWindow import MainWindow
+from netScope.ui.widgets.fullWidthTabWidget import FullWidthTabWidget, accentBar
 
 
 def testMainWindowOpens(qtbot) -> None:
@@ -17,17 +19,76 @@ def testMainWindowOpens(qtbot) -> None:
 
     assert mainWindow.isVisible()
     assert mainWindow.windowTitle() == "NetScope – PC Network Activity Monitor"
-    assert mainWindow.statusBar().currentMessage() == "Ready"
+    assert mainWindow.statusBar().currentMessage() == "Stopped"
 
 
-def testGreetButtonUpdatesLabel(qtbot) -> None:
+def testThereAreTwoTabsWithActivityFirst(qtbot) -> None:
     mainWindow = MainWindow()
     qtbot.addWidget(mainWindow)
+
+    tabs = mainWindow.mainTabs
+    assert mainWindow.centralWidget() is tabs
+    assert tabs.objectName() == "mainTabs"
+    assert tabs.count() == 2
+    assert tabs.tabText(0) == "Activity Monitoring"
+    assert tabs.tabText(1) == "Dropouts Monitoring"
+    assert tabs.widget(0) is mainWindow.activityView
+    assert tabs.widget(1) is mainWindow.monitorView
+    assert tabs.currentIndex() == 0
+
+
+def testTheMainTabsAreFullWidth(qtbot) -> None:
+    mainWindow = MainWindow()
+    qtbot.addWidget(mainWindow)
+
+    assert isinstance(mainWindow.mainTabs, FullWidthTabWidget)
+    assert mainWindow.mainTabs.property("topLevelTabs") is True
+
+
+def testTheActiveTabIsHighlighted(qtbot) -> None:
+    mainWindow = MainWindow()
+    qtbot.addWidget(mainWindow)
+
+    style = mainWindow.mainTabs.styleSheet()
+    assert "QTabBar::tab:selected" in style
+    assert f"border-top: {accentBar}px solid" in style
+    assert "font-weight: bold" in style
+
+
+def testTheDropoutsTabHasThreeButtonsAndTheChart(qtbot) -> None:
+    mainWindow = MainWindow()
+    qtbot.addWidget(mainWindow)
+
+    view = mainWindow.mainTabs.widget(1)
+    assert view is mainWindow.monitorView
+    assert view.startStopButton.text() == "Start Logging"
+    assert view.dropoutsButton.text() == "Dropouts"
+    assert view.openFolderButton.text() == "Open Log Folder"
+    assert view.chart is not None
+
+
+def testTheDropoutsButtonOpensTheDropoutsWindow(qtbot, tmp_path) -> None:
+    logFolderService.saveLogFolder(tmp_path / "logs")
+    mainWindow = MainWindow()
+    qtbot.addWidget(mainWindow)
+
+    qtbot.mouseClick(mainWindow.monitorView.dropoutsButton, Qt.MouseButton.LeftButton)
+
+    dialog = mainWindow.monitorView.dropoutsDialog
+    assert dialog is not None and dialog.isVisible()
+    assert dialog.summaryLabel.text() == "No dropouts recorded yet."
+
+
+def testClosingTheWindowStopsTheMonitor(qtbot, monkeypatch) -> None:
+    mainWindow = MainWindow()
+    qtbot.addWidget(mainWindow)
+    calls: list[str] = []
+    monkeypatch.setattr(mainWindow.monitorView, "shutdown", lambda: calls.append("shutdown"))
+
     mainWindow.show()
+    mainWindow.close()
 
-    qtbot.mouseClick(mainWindow.greetButton, Qt.MouseButton.LeftButton)
-
-    assert mainWindow.statusBar().currentMessage() == "Hello from NetScope – PC Network Activity Monitor"
+    assert calls == ["shutdown"]
 
 
 def testMenuBarStructure(qtbot) -> None:
@@ -35,7 +96,7 @@ def testMenuBarStructure(qtbot) -> None:
     qtbot.addWidget(mainWindow)
 
     menuTitles = [action.text() for action in mainWindow.menuBar().actions()]
-    assert menuTitles == ["&File", "&Help"]
+    assert menuTitles == ["&File", "&Settings", "&Help"]
 
     fileItems = [a.text() for a in mainWindow.fileMenu.actions() if not a.isSeparator()]
     assert fileItems == ["&New", "&Open...", "&Save", "E&xit"]
@@ -43,6 +104,52 @@ def testMenuBarStructure(qtbot) -> None:
 
     helpItems = [a.text() for a in mainWindow.helpMenu.actions() if not a.isSeparator()]
     assert helpItems == ["&Theme", "User &Manual...", "&About"]
+
+
+def testSettingsMenuOpensTheSettingsWindow(qtbot) -> None:
+    mainWindow = MainWindow()
+    qtbot.addWidget(mainWindow)
+
+    assert [a.text() for a in mainWindow.settingsMenu.actions()] == ["&Settings..."]
+    assert mainWindow.settingsAction.shortcut() == QKeySequence("Ctrl+,")
+
+
+class FakeSettingsDialog:
+    answer = QDialog.DialogCode.Accepted
+
+    def __init__(self, parent) -> None:
+        self.parent = parent
+
+    def exec(self):
+        return FakeSettingsDialog.answer
+
+
+def testSavingSettingsAppliesThemAndSaysSo(qtbot, monkeypatch) -> None:
+    mainWindow = MainWindow()
+    qtbot.addWidget(mainWindow)
+    applied: list[bool] = []
+    monkeypatch.setattr("netScope.ui.mainWindow.SettingsDialog", FakeSettingsDialog)
+    monkeypatch.setattr(FakeSettingsDialog, "answer", QDialog.DialogCode.Accepted)
+    monkeypatch.setattr(mainWindow.monitorView, "applySettings", lambda: applied.append(True))
+
+    mainWindow.settingsAction.trigger()
+
+    assert applied == [True]
+    assert mainWindow.statusBar().currentMessage() == "Settings saved."
+
+
+def testCancellingSettingsChangesNothing(qtbot, monkeypatch) -> None:
+    mainWindow = MainWindow()
+    qtbot.addWidget(mainWindow)
+    applied: list[bool] = []
+    monkeypatch.setattr("netScope.ui.mainWindow.SettingsDialog", FakeSettingsDialog)
+    monkeypatch.setattr(FakeSettingsDialog, "answer", QDialog.DialogCode.Rejected)
+    monkeypatch.setattr(mainWindow.monitorView, "applySettings", lambda: applied.append(True))
+
+    mainWindow.onSettings()
+
+    assert applied == []
+    assert mainWindow.statusBar().currentMessage() == "Stopped"
 
 
 def testThemeMenuOffersSystemLightDark(qtbot) -> None:
@@ -124,9 +231,7 @@ def testAboutOpensTheDialogAndReportsADonation(qtbot, monkeypatch) -> None:
     """The About text itself is covered in testAboutDialog."""
     mainWindow = MainWindow()
     qtbot.addWidget(mainWindow)
-    monkeypatch.setattr(
-        "netScope.ui.mainWindow.showAbout", lambda parent: True
-    )
+    monkeypatch.setattr("netScope.ui.mainWindow.showAbout", lambda parent: True)
 
     mainWindow.onHelpAbout()
 
@@ -220,3 +325,23 @@ def testTheCheckRunsOffTheInterfaceThread(qtbot, monkeypatch) -> None:
     mainWindow.manualWorker.wait(5000)
     qtbot.waitUntil(lambda: mainWindow.manualWorker is None, timeout=5000)
     assert mainWindow.manualAction.isEnabled()
+
+
+def testADropoutFromTheDropoutsTabShowsOnBothActivityCharts(qtbot) -> None:
+    from datetime import datetime, timedelta
+
+    from netScope.models.dropout import Dropout, DropoutEvent, dropoutEnded, dropoutStarted
+
+    mainWindow = MainWindow()
+    qtbot.addWidget(mainWindow)
+    charts = mainWindow.activityView.charts
+    start = datetime(2026, 12, 18, 7, 0, 0)
+    mainWindow.monitorView.onDropoutStateChanged(DropoutEvent(dropoutStarted, Dropout(start)))
+    assert charts.bandCount() == 1 and charts.activeBandCount() == 1
+    receive, send = charts.bandRegions(start)
+    assert receive in charts.receivePlot.items and send in charts.sendPlot.items
+
+    end = start + timedelta(seconds=5)
+    mainWindow.monitorView.onDropoutStateChanged(DropoutEvent(dropoutEnded, Dropout(start, end)))
+    assert charts.bandCount() == 1 and charts.activeBandCount() == 0
+    assert charts.bandSpans() == [(start.timestamp(), end.timestamp())]

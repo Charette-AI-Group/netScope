@@ -72,9 +72,7 @@ class AboutDialog(QDialog):
         self.aboutLabel.setTextFormat(Qt.TextFormat.RichText)
         self.aboutLabel.setMinimumWidth(420)
         self.aboutLabel.setWordWrap(True)
-        self.aboutLabel.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextBrowserInteraction
-        )
+        self.aboutLabel.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         self.aboutLabel.setOpenExternalLinks(True)
         layout.addWidget(self.aboutLabel)
         layout.addSpacing(8)

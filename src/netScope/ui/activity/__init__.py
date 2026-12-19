@@ -1,0 +1,1 @@
+"""The Activity Monitoring tab."""

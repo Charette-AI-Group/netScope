@@ -2,6 +2,37 @@
 
 NetScope – PC Network Activity Monitor desktop app (PySide6)
 
+## What it does
+
+NetScope has two tabs:
+
+**Activity Monitoring** (live only, no log files):
+
+- Shows live **Receiving** and **Sending** charts of a network adapter, in Kbps, for the last
+  5 minutes. **Adapter**: **Auto** or one chosen adapter.
+- Shows light red bands on both charts where the internet was down, when Dropouts Monitoring
+  is also running.
+- **Active Connections** table: which programs are connected to which computers
+  (Program, Destination, Port, Protocol, Count). Works without Administrator rights.
+- **Detailed Speeds (Admin)**: after Windows asks for Administrator permission, adds live
+  Receiving and Sending speeds for each connection.
+
+**Dropouts Monitoring**:
+
+- Tests the connection every second (ping to your router, Cloudflare 1.1.1.1 and Google 8.8.8.8).
+- Shows a live chart of the last 5 minutes, with red bands for internet dropouts.
+- Saves every test to a daily CSV file and each dropout to `netScope-dropouts.csv`
+  (default folder: `Documents\NetScope`).
+- **Dropouts** window: the history of dropouts, with Today / Last 7 Days / All Time filters.
+
+**Both tabs**:
+
+- Show which network the PC is using, for example
+  `Network: Wi-Fi — NemoStarlink (Router: 192.168.1.1)`, updated automatically.
+- **Settings** menu: test interval, log folder, and how many days of daily files to keep.
+
+See `docs/manual/README.md` (**Help > User Manual**) for how to use it.
+
 ## One-time setup
 
 ```powershell
@@ -27,6 +58,16 @@ python -m netScope.main
 
 Or just double-click **`runApp.cmd`** in the project folder (needs the one-time setup done first).
 
+## App icon
+
+The icon is generated, not hand-drawn: `tools/makeIcon.py` draws it with Qt at every size
+(16 to 256 px) and writes `src/netScope/resources/netScope.ico` and `netScope.png`.
+Edit that script and re-run it to change the artwork:
+
+```powershell
+.\.venv\Scripts\python.exe tools\makeIcon.py
+```
+
 ## Tests and lint
 
 ```powershell
@@ -43,6 +84,22 @@ ruff check src tests
 | UI | `src/netScope/ui/` | Widgets and dialogs only |
 | Services | `src/netScope/services/` | Business logic (no Qt widgets) |
 | Models | `src/netScope/models/` | Plain Python data types |
+
+Main parts:
+
+| Part | Files |
+|------|-------|
+| Pings and router address | `services/pingService.py`, `gatewayService.py`, `probeRoundService.py` |
+| Dropout rule | `services/dropoutDetector.py` |
+| Log files | `services/connectionLogger.py`, `measurementLogService.py`, `dropoutLogService.py`, `csvAppender.py`, `logRetentionService.py`, `logFolderService.py` |
+| Background thread | `services/monitorWorker.py` |
+| Dropout history | `services/dropoutHistoryService.py` |
+| Settings | `services/probeIntervalService.py`, `logFolderService.py`, `logRetentionService.py` |
+| Dropouts Monitoring screen and chart | `ui/monitor/monitorView.py`, `ui/monitor/liveChartWidget.py` |
+| Dropouts window | `ui/dropouts/dropoutsDialog.py` |
+| Settings window | `ui/settings/settingsDialog.py` |
+| Activity Monitoring | `services/activity/` (traffic, connections, detailed speeds), `ui/activity/` |
+| Current network | `services/activeNetworkService.py`, `services/activeNetworkWorker.py` |
 
 See `AGENTS.md` for architecture and naming conventions (for you and AI agents).
 

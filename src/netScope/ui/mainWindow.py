@@ -12,19 +12,18 @@ from PySide6.QtGui import (
     QDesktopServices,
     QKeySequence,
 )
-from PySide6.QtWidgets import (
-    QMainWindow,
-    QMessageBox,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QDialog, QMainWindow, QMessageBox
 
 from netScope import appConfig
 from netScope.services import themeService, windowStateService
+from netScope.services.activeNetworkWorker import ActiveNetworkWorker
 from netScope.services.manualWorker import ManualWorker
+from netScope.ui.activity.activityView import ActivityView
 from netScope.ui.dialogs.aboutDialog import showAbout
 from netScope.ui.dialogs.errorDialog import showError
+from netScope.ui.monitor.monitorView import MonitorView
+from netScope.ui.settings.settingsDialog import SettingsDialog
+from netScope.ui.widgets.fullWidthTabWidget import FullWidthTabWidget
 from netScope.ui.widgets.reportingView import ReportingView
 
 
@@ -36,17 +35,24 @@ class MainWindow(QMainWindow):
         self.manualWorker: ManualWorker | None = None
 
         self.buildMenuBar()
-        self.showStatus("Ready")
 
-        self.greetButton = QPushButton("Say Hello")
-        self.greetButton.clicked.connect(self.onGreetClicked)
-
-        centralWidget = QWidget()
-        layout = QVBoxLayout(centralWidget)
-        layout.addWidget(self.greetButton)
-        layout.addStretch()
-
-        self.setCentralWidget(centralWidget)
+        # The window holds two tabs; the work lives in the views and services.
+        self.mainTabs = FullWidthTabWidget()
+        self.mainTabs.setObjectName("mainTabs")
+        self.activityView = ActivityView()
+        self.monitorView = MonitorView()
+        self.mainTabs.addTab(self.activityView, "Activity Monitoring")
+        self.mainTabs.addTab(self.monitorView, "Dropouts Monitoring")
+        self.setCentralWidget(self.mainTabs)
+        self.connectView(self.activityView)
+        self.connectView(self.monitorView)
+        self.monitorView.reportIdle()
+        self.monitorView.dropoutEventOccurred.connect(self.activityView.onDropoutEvent)
+        # Checks the current network in the background, also before Start is clicked.
+        self.networkWorker = ActiveNetworkWorker(parent=self)
+        self.networkWorker.networkChanged.connect(self.monitorView.setActiveNetwork)
+        self.networkWorker.networkChanged.connect(self.activityView.setActiveNetwork)
+        self.networkWorker.start()
         self.restoreWindow()
 
     def restoreWindow(self) -> None:
@@ -84,6 +90,13 @@ class MainWindow(QMainWindow):
         self.exitAction.setShortcut(QKeySequence("Ctrl+Q"))
         self.exitAction.triggered.connect(self.close)
         fileMenu.addAction(self.exitAction)
+
+        settingsMenu = self.settingsMenu = self.menuBar().addMenu("&Settings")
+
+        self.settingsAction = QAction("&Settings...", self)
+        self.settingsAction.setShortcut(QKeySequence("Ctrl+,"))
+        self.settingsAction.triggered.connect(self.onSettings)
+        settingsMenu.addAction(self.settingsAction)
 
         helpMenu = self.helpMenu = self.menuBar().addMenu("&Help")
 
@@ -128,6 +141,13 @@ class MainWindow(QMainWindow):
         """Kept a method so tests can watch for it without a dialog opening."""
         showError(self, title, message)
 
+    def onSettings(self) -> None:
+        """Open Settings; after Save the new values are used right away."""
+        dialog = SettingsDialog(self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.monitorView.applySettings()
+            self.showStatus("Settings saved.")
+
     def onThemeChosen(self, theme: str) -> None:
         themeService.saveTheme(theme)
         themeService.applyTheme(theme)
@@ -166,9 +186,7 @@ class MainWindow(QMainWindow):
         worker.start()
 
     def openManual(self, publishedIsReachable: bool) -> None:
-        if publishedIsReachable and QDesktopServices.openUrl(
-            QUrl(appConfig.manualUrl)
-        ):
+        if publishedIsReachable and QDesktopServices.openUrl(QUrl(appConfig.manualUrl)):
             self.showStatus("The manual is opening in your browser.")
             return
         local = appConfig.manualPath
@@ -190,6 +208,12 @@ class MainWindow(QMainWindow):
         self.manualAction.setEnabled(True)
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        self.networkWorker.requestStop()
+        self.networkWorker.wait(appConfig.workerStopWaitMs)
+        # Stops the monitor thread and closes any open dropout in the logs.
+        self.monitorView.shutdown()
+        # Stops the traffic thread of the Activity Monitoring tab.
+        self.activityView.shutdown()
         if self.manualWorker is not None:
             # Short, but a thread running into interpreter shutdown turns a
             # clean exit into a crash.
@@ -199,9 +223,4 @@ class MainWindow(QMainWindow):
 
     def onHelpAbout(self) -> None:
         if showAbout(self):
-            self.showStatus(
-                "Thank you - the donation page is opening in your browser."
-            )
-
-    def onGreetClicked(self) -> None:
-        self.showStatus("Hello from NetScope – PC Network Activity Monitor")
+            self.showStatus("Thank you - the donation page is opening in your browser.")

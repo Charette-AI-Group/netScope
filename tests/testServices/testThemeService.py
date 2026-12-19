@@ -85,9 +85,7 @@ def testAnOlderQtIsToleratedRatherThanCrashing(monkeypatch) -> None:
     class AncientHints:
         pass
 
-    monkeypatch.setattr(
-        themeService, "QGuiApplication", StubApplication(AncientHints())
-    )
+    monkeypatch.setattr(themeService, "QGuiApplication", StubApplication(AncientHints()))
 
     themeService.applyTheme(themeService.darkTheme)  # must not raise
 
