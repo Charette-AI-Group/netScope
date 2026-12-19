@@ -13,7 +13,7 @@ windowsAppUserModelId = "CharetteAIGroup.NetScope"
 
 # Help > About contents
 editorName = "Francois Charette, PhD"
-aiAgentName = "Claude - Opus 5"
+aiAgentName = "Grok"
 copyrightHolder = "Charette AI Group, LLC"
 # createNewApp rewrites the package name throughout, so this follows the repo
 # it actually creates without anyone having to remember to edit it.
