@@ -1,0 +1,215 @@
+# Builds the standalone app on every push (and on demand via the Actions tab).
+# Windows -> NetScope.exe plus NetScopeSetup-<version>.exe.
+# NetScope uses Windows-only features, so it is built for Windows only.
+# Download the results from the run's "Artifacts" section on GitHub.
+#
+# Pushing a version tag (v*) additionally publishes a GitHub Release with
+# both of them attached, e.g.: git tag -a v1.0.0 -m "..." && git push origin v1.0.0
+#
+# The annotated tag's message becomes the release notes. git tag deletes
+# lines starting with "#" by default, so for Markdown headings in the notes
+# tag with --cleanup=whitespace -F notes.md instead of -m.
+
+name: build
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install app and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run tests
+        run: python -m pytest -q
+        env:
+          QT_QPA_PLATFORM: offscreen
+
+      - name: Lint
+        run: python -m ruff check src tests tools
+
+  build:
+    needs: test
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install app and build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[build]"
+
+      - name: Build with PyInstaller
+        run: python -m PyInstaller netScope.spec --noconfirm
+
+      # The bundled icon and user manual fail quietly at runtime if packaging
+      # drops them, so a build that lost them must not be published as if it
+      # were fine.
+      # PowerShell does not wait for GUI-subsystem executables, so the report
+      # must be awaited explicitly or it is read before it exists.
+      - name: Verify the build is complete
+        run: |
+          $proc = Start-Process -FilePath ".\dist\NetScope.exe" `
+            -ArgumentList "--selftest","selftest.txt" -Wait -PassThru
+          Get-Content selftest.txt
+          if ($proc.ExitCode -ne 0) { exit $proc.ExitCode }
+
+      # Windows gets the same app a second way. NetScope.exe is the portable
+      # copy - run it from anywhere, a USB stick included, leave nothing
+      # behind - and the installer is for everyone else: a Start menu entry,
+      # an optional desktop shortcut, and a line in Add or Remove Programs so
+      # it can be taken off again without hunting for a file.
+      #
+      # The runner image already carries Inno Setup, but that is not a
+      # promise: images change, and a missing compiler should cost one
+      # choco install rather than a failed release.
+      - name: Ensure Inno Setup is available
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (Test-Path $iscc) {
+            Write-Output "Inno Setup is already here: $iscc"
+          }
+          else {
+            Write-Output "Inno Setup not on the image; installing it."
+            choco install innosetup --no-progress -y
+          }
+
+      # Builds the folder bundle the installer packages, self-tests it, then
+      # compiles it. dist/NetScope.exe from the step above is left alone.
+      - name: Build the Windows installer
+        run: python tools/buildInstaller.py
+
+      # Proof that it is an installer and not merely a file of about the
+      # right size: install it silently into a temporary directory, run the
+      # installed copy's self-test (which fails if _internal did not come
+      # along), then let its own uninstaller take it away again. An installer
+      # that only reveals itself as broken on someone else's machine is
+      # exactly the failure --selftest exists to prevent for the bundle.
+      - name: Verify the installer installs, runs and uninstalls
+        run: |
+          $setup = Get-ChildItem dist\NetScopeSetup-*.exe | Select-Object -First 1
+          $target = Join-Path $env:RUNNER_TEMP "netScopeInstallCheck"
+          Write-Output "Installing $($setup.Name) into $target"
+          Start-Process -FilePath $setup.FullName `
+            -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$target" -Wait
+          if (-not (Test-Path "$target\NetScope.exe")) {
+            Write-Output "::error::NetScope.exe is not in $target after a silent install"
+            Get-ChildItem $target -ErrorAction SilentlyContinue | Select-Object -First 20
+            exit 1
+          }
+          $report = Join-Path $env:RUNNER_TEMP "installedSelftest.txt"
+          $proc = Start-Process -FilePath "$target\NetScope.exe" `
+            -ArgumentList "--selftest",$report -Wait -PassThru
+          Get-Content $report
+          if ($proc.ExitCode -ne 0) {
+            Write-Output "::error::The installed copy failed its self-test"
+            exit $proc.ExitCode
+          }
+          $mb = [math]::Round((Get-ChildItem $target -Recurse | Measure-Object Length -Sum).Sum / 1MB)
+          Write-Output "Installed size: $mb MB"
+          # The uninstaller copies itself to a temp folder and relaunches from
+          # there, so -Wait returns before it has finished; poll instead.
+          $uninstaller = Get-ChildItem "$target\unins*.exe" | Select-Object -First 1
+          Start-Process -FilePath $uninstaller.FullName `
+            -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          for ($i = 0; $i -lt 30 -and (Test-Path "$target\NetScope.exe"); $i++) {
+            Start-Sleep -Seconds 1
+          }
+          if (Test-Path "$target\NetScope.exe") {
+            Write-Output "::error::NetScope.exe is still there after uninstalling"
+            exit 1
+          }
+          Write-Output "Installed, self-tested and uninstalled cleanly."
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: netScope-windows
+          path: |
+            dist/NetScope.exe
+            dist/NetScopeSetup-*.exe
+          if-no-files-found: error
+
+  # On version tags, publish both binaries to a GitHub Release (release
+  # assets never expire, unlike workflow artifacts).
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      # Only for the tag's own message, which becomes the release notes.
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Create release and attach binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ github.ref_name }}"
+          mv artifacts/netScope-windows/*.exe .
+          # Unsigned downloads: a checksum is the only way for someone to
+          # tell a real one from a tampered copy.
+          sha256sum NetScope.exe NetScopeSetup-*.exe > NetScope-checksums.txt
+          cat NetScope-checksums.txt
+          files=(NetScope.exe NetScopeSetup-*.exe NetScope-checksums.txt)
+
+          # An annotated tag carries what the person cutting the release
+          # actually wrote. --generate-notes lists merged pull requests, and
+          # when a release had none it produces a body holding one link and
+          # nothing else - which is what 1.0.1 and 1.0.2 first shipped with.
+          # The same approach as FRWB's and the SAE Calculator's release jobs.
+          notes=$(git tag -l --format='%(contents:body)' "$tag")
+          if [ -z "$(echo "$notes" | tr -d '[:space:]')" ]; then
+            notes=$(git tag -l --format='%(contents)' "$tag")
+          fi
+
+          if gh release view "$tag" --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --repo "${{ github.repository }}" --clobber
+          elif [ -n "$(echo "$notes" | tr -d '[:space:]')" ]; then
+            gh release create "$tag" "${files[@]}" \
+              --repo "${{ github.repository }}" \
+              --title "NetScope ${tag#v}" \
+              --notes "$notes"
+          else
+            gh release create "$tag" "${files[@]}" \
+              --repo "${{ github.repository }}" \
+              --title "NetScope ${tag#v}" \
+              --generate-notes
+          fi

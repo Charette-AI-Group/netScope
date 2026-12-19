@@ -72,6 +72,20 @@ def sourceRootPath() -> Path:
 
 
 def buildHelperArguments(port: int, token: str, parentPid: int) -> list[str]:
+    if getattr(sys, "frozen", False):
+        # A frozen NetScope.exe is not python.exe: start the exe again and let
+        # main.py hand these arguments to the helper (see --etw-helper).
+        return [
+            "--etw-helper",
+            "--port",
+            str(port),
+            "--token",
+            token,
+            "--parent-pid",
+            str(parentPid),
+            "--interval",
+            str(appConfig.detailedSpeedsIntervalSeconds),
+        ]
     return [
         str(helperScriptPath()),
         "--port",

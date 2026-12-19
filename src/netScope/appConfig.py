@@ -27,7 +27,13 @@ donateTextColour = "#1f1e1b"
 donatePressedColour = "#d9991f"
 
 projectRoot = Path(__file__).resolve().parents[2]
-resourcesDir = Path(__file__).resolve().parent / "resources"
+if getattr(sys, "frozen", False):
+    # A PyInstaller build unpacks its bundled files into sys._MEIPASS.
+    bundleDir = Path(getattr(sys, "_MEIPASS", projectRoot))
+    resourcesDir = bundleDir / "resources"
+else:
+    bundleDir = projectRoot
+    resourcesDir = Path(__file__).resolve().parent / "resources"
 # The app icon; both files are produced by tools/makeIcon.py (macOS has no use for .ico).
 iconFile = resourcesDir / ("netScope.png" if sys.platform == "darwin" else "netScope.ico")
 # Set this to 1 to start straight into the window, with no splash screen.
@@ -35,7 +41,7 @@ noSplashEnvVar = "NETSCOPE_NO_SPLASH"
 
 # Help > User Manual. The copy in the checkout is what a new app has, and it is
 # enough: the menu item works from the first run rather than being a promise.
-manualPath = projectRoot / "docs" / "manual" / "README.md"
+manualPath = bundleDir / "docs" / "manual" / "README.md"
 # Publishing is opt-in. Set this once the manual is pushed somewhere that
 # renders markdown - GitHub shows screenshots that a local .md opened in an
 # editor does not - and the published copy becomes the preferred one, with the

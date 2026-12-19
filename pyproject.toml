@@ -15,6 +15,9 @@ dev = [
     "pytest-qt>=4.4,<5",
     "ruff>=0.4,<1",
 ]
+build = [
+    "pyinstaller>=6.10,<7",
+]
 
 [project.scripts]
 net-scope = "netScope.main:main"
