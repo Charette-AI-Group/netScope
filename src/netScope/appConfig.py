@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 appName = "NetScope – PC Network Activity Monitor"
-appVersion = "0.1.0"
+appVersion = "0.5.0"
 organizationName = "Charette-AI-Group"
 windowsAppUserModelId = "CharetteAIGroup.NetScope"
 

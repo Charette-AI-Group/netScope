@@ -1,6 +1,6 @@
 [project]
 name = "net-scope"
-version = "0.1.0"
+version = "0.5.0"
 description = "NetScope – PC Network Activity Monitor desktop app (PySide6)"
 requires-python = ">=3.14"
 dependencies = [
