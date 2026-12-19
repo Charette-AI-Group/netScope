@@ -19,6 +19,7 @@ class DropoutRecord:
     durationSeconds: float | None = None
     routerAnswering: str = ""
     note: str = ""
+    networkName: str = ""  # "" for older rows saved before the Network column existed
 
     @property
     def isFinished(self) -> bool:

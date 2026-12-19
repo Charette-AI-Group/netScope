@@ -1,5 +1,7 @@
 # NetScope – PC Network Activity Monitor
 
+**[NetScope website and user manual](https://charette-ai-group.github.io/netScope/)** — the full manual lives on the website, published from `docs/`.
+
 NetScope – PC Network Activity Monitor desktop app (PySide6)
 
 ## What it does

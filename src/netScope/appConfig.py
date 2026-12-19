@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 appName = "NetScope – PC Network Activity Monitor"
-appVersion = "0.5.0"
+appVersion = "0.6.0"
 organizationName = "Charette-AI-Group"
 windowsAppUserModelId = "CharetteAIGroup.NetScope"
 
@@ -50,7 +50,7 @@ manualPath = bundleDir / "docs" / "manual" / "README.md"
 # published yet, and deriving a URL from repoUrl would hand most apps an
 # address that 404s and a wait to discover it.
 #     manualUrl = f"{repoUrl}/blob/main/docs/manual/README.md"
-manualUrl = ""
+manualUrl = "https://charette-ai-group.github.io/netScope/"
 # How long to wait for the published copy before falling back to the local one.
 manualTimeoutSeconds = 3.0
 

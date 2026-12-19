@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from PySide6.QtWidgets import QHeaderView
+
 from netScope.models.dropout import Dropout
 from netScope.services import dropoutHistoryService
 from netScope.services.dropoutLogService import DropoutLog
@@ -41,8 +43,8 @@ def testTheWindowLooksRight(qtbot, tmp_path) -> None:
 
     assert dialog.windowTitle() == "Dropouts"
     assert not dialog.isModal()
-    headers = [dialog.table.horizontalHeaderItem(c).text() for c in range(5)]
-    assert headers == ["Start Time", "End Time", "Duration", "Router Answering", "Note"]
+    headers = [dialog.table.horizontalHeaderItem(c).text() for c in range(6)]
+    assert headers == ["Start Time", "End Time", "Duration", "Network", "Router Answering", "Note"]
     assert dialog.currentRange == "All Time"
     assert dialog.table.alternatingRowColors()
     assert dialog.refreshButton.text() == "Refresh" and dialog.closeButton.text() == "Close"
@@ -64,8 +66,8 @@ def testPairedRecordsAreShownNewestFirst(qtbot, tmp_path) -> None:
     assert dialog.table.rowCount() == 2
     newest = cellTexts(dialog, 0)
     assert newest[0] == (now - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
-    assert newest[2:4] == ["1 min 12 s", "No"]
-    assert cellTexts(dialog, 1)[2:4] == ["4.0 s", "Yes"]
+    assert newest[2:5] == ["1 min 12 s", "", "No"]
+    assert cellTexts(dialog, 1)[2:5] == ["4.0 s", "", "Yes"]
     assert dialog.summaryLabel.text() == (
         "2 dropouts \u2014 Total offline: 1 min 16 s (Router answered: 1, Router down: 1)"
     )
@@ -78,7 +80,7 @@ def testAnUnfinishedDropoutHasNoEnd(qtbot, tmp_path) -> None:
 
     row = cellTexts(dialog, 0)
     assert row[1] == "" and row[2] == ""
-    assert row[4] == dropoutHistoryService.noEndNote
+    assert row[5] == dropoutHistoryService.noEndNote
     assert dialog.summaryLabel.text().startswith("1 dropout \u2014")
 
 
@@ -144,3 +146,31 @@ def testDurationsAreEasyToRead() -> None:
     assert formatDuration(59.94) == "59.9 s"
     assert formatDuration(72) == "1 min 12 s"
     assert formatDuration(7500) == "2 h 5 min"
+
+
+def testColumnsAreWideEnoughAndUserResizable(qtbot, tmp_path) -> None:
+    dialog = makeDialog(qtbot, tmp_path)
+    header = dialog.table.horizontalHeader()
+
+    for column in range(dialog.table.columnCount()):
+        assert header.sectionResizeMode(column) == QHeaderView.ResizeMode.Interactive
+    assert header.stretchLastSection()
+
+    timestampWidth = dialog.table.fontMetrics().horizontalAdvance("2026-12-18 23:59:59")
+    assert dialog.table.columnWidth(0) > timestampWidth
+    assert dialog.table.columnWidth(1) > timestampWidth
+    networkColumn = 3
+    assert dialog.table.horizontalHeaderItem(networkColumn).text() == "Network"
+    assert dialog.table.columnWidth(networkColumn) > dialog.table.fontMetrics().horizontalAdvance(
+        "NemoStarlink"
+    )
+
+
+def testTheNetworkColumnShowsTheNetwork(qtbot, tmp_path) -> None:
+    log = DropoutLog(tmp_path)
+    log.writeDropout(Dropout(now, networkName="NemoStarlink"))
+    log.writeDropout(Dropout(now, now + timedelta(seconds=3), 2, 2, 2, networkName="NemoStarlink"))
+
+    dialog = makeDialog(qtbot, tmp_path)
+
+    assert cellTexts(dialog, 0)[3] == "NemoStarlink"

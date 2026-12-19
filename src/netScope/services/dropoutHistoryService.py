@@ -11,13 +11,18 @@ from __future__ import annotations
 import csv
 import logging
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from netScope import appConfig
 from netScope.models.dropoutRecord import DropoutRecord, DropoutSummary
 from netScope.services import logFolderService
-from netScope.services.dropoutLogService import eventEnded, eventStarted
+from netScope.services.dropoutLogService import (
+    eventEnded,
+    eventStarted,
+    networkColumn,
+)
 from netScope.services.measurementLogService import formatTimestamp
 
 logger = logging.getLogger(__name__)
@@ -87,13 +92,20 @@ def _pairRows(
             openStarts[startKey] = len(records)
             records.append(record)
         elif startKey in openStarts:
-            records[openStarts.pop(startKey)] = record
+            index = openStarts.pop(startKey)
+            started = records[index]
+            # Keep the network from the Started row if the Ended row has none.
+            if not record.networkName and started.networkName:
+                record = replace(record, networkName=started.networkName)
+            records[index] = record
         else:
             records.append(record)
     activeKey = formatTimestamp(activeStart) if activeStart is not None else None
     for startKey, index in openStarts.items():
         note = inProgressNote if startKey == activeKey else noEndNote
-        records[index] = DropoutRecord(start=records[index].start, note=note)
+        records[index] = DropoutRecord(
+            start=records[index].start, note=note, networkName=records[index].networkName
+        )
     return records
 
 
@@ -107,7 +119,8 @@ def _readRow(row: dict[str, str | None]) -> tuple[str, str, DropoutRecord]:
     # Older files had no Event column: every row there is a finished dropout.
     event = _cell(row, "Event") or (eventEnded if endText else "")
     if event == eventStarted:
-        return event, startKey, DropoutRecord(start=start, note=noEndNote)
+        started = DropoutRecord(start=start, note=noEndNote, networkName=_network(row))
+        return event, startKey, started
     if event != eventEnded:
         raise MalformedRowError(f"unknown event {event!r}")
     if not endText:
@@ -124,8 +137,14 @@ def _readRow(row: dict[str, str | None]) -> tuple[str, str, DropoutRecord]:
         durationSeconds=duration,
         routerAnswering=_cell(row, "Router Answering"),
         note=_cell(row, "Note"),
+        networkName=_network(row),
     )
     return event, startKey, record
+
+
+def _network(row: dict[str, str | None]) -> str:
+    """The Network cell. Older files have no Network column: then ""."""
+    return _cell(row, networkColumn)
 
 
 def _cell(row: dict[str, str | None], column: str) -> str:

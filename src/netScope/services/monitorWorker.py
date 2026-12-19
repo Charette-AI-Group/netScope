@@ -15,8 +15,10 @@ from typing import Protocol
 from PySide6.QtCore import QObject, QThread, Signal
 
 from netScope import appConfig
+from netScope.models.activeNetwork import ActiveNetworkInfo
 from netScope.models.dropout import DropoutEvent, dropoutEnded
 from netScope.models.probeResult import ProbeResult
+from netScope.services.activeNetworkService import ActiveNetworkService
 from netScope.services.connectionLogger import ConnectionLogger
 from netScope.services.probeRoundService import ProbeRound
 
@@ -56,6 +58,8 @@ class MonitorWorker(QThread):
         self._wakeEvent = threading.Event()
         self._settingsLock = threading.Lock()
         self._pendingLogSettings: tuple[Path, int] | None = None
+        self._pendingNetworkName: str | None = None
+        self._networkWasRead = False
 
     @property
     def intervalSeconds(self) -> float:
@@ -72,6 +76,12 @@ class MonitorWorker(QThread):
         the worker picks them up itself before its next round."""
         with self._settingsLock:
             self._pendingLogSettings = (Path(folder), int(retentionDays))
+
+    def setNetworkName(self, networkName: str) -> None:
+        """The network in use now. Safe to call from the window's thread: the
+        worker picks it up itself before its next round."""
+        with self._settingsLock:
+            self._pendingNetworkName = networkName
 
     def requestStop(self) -> None:
         """Ask the thread to finish. It wakes up at once, even in the middle of a wait."""
@@ -113,8 +123,19 @@ class MonitorWorker(QThread):
             self._connectionLogger.setRetentionDays(retentionDays)
             logger.info("Logging now to %s, keeping %s days", folder, retentionDays)
 
+    def _applyPendingNetwork(self) -> None:
+        with self._settingsLock:
+            name, self._pendingNetworkName = self._pendingNetworkName, None
+        if name is None and not self._networkWasRead:
+            # No network news from the window yet: read it once ourselves.
+            name = connectedNetworkName(ActiveNetworkService().read())
+        self._networkWasRead = True
+        if name:
+            self._connectionLogger.setNetworkName(name)
+
     def _runOneRound(self) -> None:
         self._applyPendingSettings()
+        self._applyPendingNetwork()
         results = self._probeRound.run()
         self.roundCompleted.emit(results)
         event = self._connectionLogger.handleRound(results)
@@ -125,6 +146,7 @@ class MonitorWorker(QThread):
         """Logging stops: write a dropout that is still open, and flush the files."""
         try:
             self._applyPendingSettings()
+            self._applyPendingNetwork()
             dropout = self._connectionLogger.stop()
         except Exception as error:  # noqa: BLE001
             logger.exception("Could not close the logs")
@@ -132,6 +154,16 @@ class MonitorWorker(QThread):
             return
         if dropout is not None:
             self.dropoutStateChanged.emit(DropoutEvent(dropoutEnded, dropout))
+
+
+def connectedNetworkName(info: ActiveNetworkInfo) -> str:
+    """Short name of the network in use, for example "NemoStarlink" or "Ethernet".
+
+    "" when the PC is offline, so an earlier connected name is kept.
+    """
+    if not info.isConnected:
+        return ""
+    return (info.networkName or info.adapterName).strip()
 
 
 def createMonitorWorker(

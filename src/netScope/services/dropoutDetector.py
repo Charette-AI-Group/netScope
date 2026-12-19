@@ -44,6 +44,9 @@ class DropoutDetector:
         self.failedRoundsToStart = max(1, failedRoundsToStart)
         self._downStreak: list[tuple[datetime, bool | None]] = []
         self._current: Dropout | None = None
+        # Last network seen while connected. During a Wi-Fi dropout Windows can
+        # already say "Offline", so the dropout keeps this earlier name.
+        self._networkName = ""
 
     @property
     def currentDropout(self) -> Dropout | None:
@@ -53,6 +56,20 @@ class DropoutDetector:
     @property
     def isInDropout(self) -> bool:
         return self._current is not None
+
+    def setNetworkName(self, networkName: str) -> None:
+        """Remember the network in use now. An empty name (Offline) changes nothing."""
+        name = networkName.strip()
+        if not name:
+            return
+        self._networkName = name
+        if self._current is not None and not self._current.networkName:
+            self._current = replace(self._current, networkName=name)
+
+    def _withNetwork(self, dropout: Dropout) -> Dropout:
+        if dropout.networkName or not self._networkName:
+            return dropout
+        return replace(dropout, networkName=self._networkName)
 
     def feedRound(self, results: Sequence[ProbeResult]) -> DropoutEvent | None:
         """Give the detector one round. Returns an event when a dropout starts or ends."""
@@ -69,7 +86,7 @@ class DropoutDetector:
         self._downStreak.clear()
         if self._current is None:
             return None
-        ended = replace(self._current, end=stopTime, endedByStop=True)
+        ended = replace(self._withNetwork(self._current), end=stopTime, endedByStop=True)
         self._current = None
         return ended
 
@@ -83,7 +100,7 @@ class DropoutDetector:
         self._downStreak.clear()
         if self._current is None:
             return None
-        ended = replace(self._current, end=roundTime)
+        ended = replace(self._withNetwork(self._current), end=roundTime)
         self._current = None
         return DropoutEvent(dropoutEnded, ended)
 
@@ -94,7 +111,7 @@ class DropoutDetector:
         self._downStreak.append((roundTime, routerOk))
         if len(self._downStreak) < self.failedRoundsToStart:
             return None
-        dropout = Dropout(start=self._downStreak[0][0])
+        dropout = Dropout(start=self._downStreak[0][0], networkName=self._networkName)
         for _, streakRouterOk in self._downStreak:
             dropout = _addRound(dropout, streakRouterOk)
         self._downStreak.clear()

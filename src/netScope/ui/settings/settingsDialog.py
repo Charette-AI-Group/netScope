@@ -22,7 +22,16 @@ from PySide6.QtWidgets import (
 )
 
 from netScope import appConfig
-from netScope.services import logFolderService, logRetentionService, probeIntervalService
+from netScope.models.monitorSettings import (
+    maxChartWindowMinutes,
+    minChartWindowMinutes,
+)
+from netScope.services import (
+    chartWindowService,
+    logFolderService,
+    logRetentionService,
+    probeIntervalService,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -74,8 +83,15 @@ class SettingsDialog(QDialog):
         self.retentionNoteLabel.setObjectName("retentionNoteLabel")
         self.retentionNoteLabel.setWordWrap(True)
 
+        self.chartWindowSpin = QSpinBox()
+        self.chartWindowSpin.setObjectName("chartWindowSpin")
+        self.chartWindowSpin.setRange(minChartWindowMinutes, maxChartWindowMinutes)
+        self.chartWindowSpin.setSuffix(" min")
+        self.chartWindowSpin.setValue(chartWindowService.loadChartWindowMinutes())
+
         form = QFormLayout()
         form.addRow("Test every (seconds):", self.intervalSpin)
+        form.addRow("Chart time window (minutes):", self.chartWindowSpin)
         form.addRow("Log folder:", folderRow)
         form.addRow("Keep daily log files (days):", self.retentionSpin)
         form.addRow("", self.retentionNoteLabel)
@@ -124,6 +140,7 @@ class SettingsDialog(QDialog):
         isDefault = folder == logFolderService.defaultLogFolder()
         logFolderService.saveLogFolder(None if isDefault else folder)
         logRetentionService.saveRetentionDays(self.retentionSpin.value())
+        chartWindowService.saveChartWindowMinutes(self.chartWindowSpin.value())
         logger.info("Settings saved: folder %s", folder)
         return True
 

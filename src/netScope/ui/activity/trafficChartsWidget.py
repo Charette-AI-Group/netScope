@@ -126,6 +126,13 @@ class TrafficChartsWidget(QWidget):
         self.sendSeries.add(timestamp, max(0.0, sample.sendKbps))
         self._refresh()
 
+
+    def setWindowMinutes(self, minutes: float) -> None:
+        """Show this many minutes. Older points and bands outside the kept time go away."""
+        self.windowSeconds = max(1.0, float(minutes) * 60.0)
+        self.keepSeconds = self.windowSeconds * 2
+        self._refresh()
+
     def clear(self) -> None:
         """Remove the traffic lines. A dropout that is still going on keeps its bands."""
         for series in (self.receiveSeries, self.sendSeries):

@@ -28,10 +28,20 @@ from netScope.services import dropoutHistoryService, logFolderService
 logger = logging.getLogger(__name__)
 
 dialogTitle = "Dropouts"
-tableColumns = ("Start Time", "End Time", "Duration", "Router Answering", "Note")
+tableColumns = ("Start Time", "End Time", "Duration", "Network", "Router Answering", "Note")
 emptyAllText = "No dropouts recorded yet."
 emptyRangeText = "No dropouts in this time range."
 readFailedText = "Could not read the dropouts file."
+
+# Wide enough for full timestamps and labels with room on both sides.
+columnPadding = 28
+widestText = {
+    0: "2026-12-18 23:59:59",
+    1: "2026-12-18 23:59:59",
+    2: "59 min 59 s",
+    3: "NemoStarlink",
+    4: "Router Answering",
+}
 
 
 def formatDuration(seconds: float | None) -> str:
@@ -80,7 +90,7 @@ class DropoutsDialog(QDialog):
         self._records: list[DropoutRecord] = []
         self.setWindowTitle(dialogTitle)
         self.setModal(False)
-        self.resize(760, 440)
+        self.resize(920, 440)
 
         self.rangeCombo = QComboBox()
         self.rangeCombo.setObjectName("rangeCombo")
@@ -121,10 +131,21 @@ class DropoutsDialog(QDialog):
         table.setAlternatingRowColors(True)
         table.verticalHeader().setVisible(False)
         header = table.horizontalHeader()
-        for column in range(len(tableColumns) - 1):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(len(tableColumns) - 1, QHeaderView.ResizeMode.Stretch)
+        for column in range(len(tableColumns)):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
+        header.setStretchLastSection(True)
+        self._sizeDefaultColumns(table)
         return table
+
+    def _sizeDefaultColumns(self, table: QTableWidget) -> None:
+        cellMetrics = table.fontMetrics()
+        headerMetrics = table.horizontalHeader().fontMetrics()
+        for column, sample in widestText.items():
+            width = max(
+                cellMetrics.horizontalAdvance(sample),
+                headerMetrics.horizontalAdvance(tableColumns[column]),
+            )
+            table.setColumnWidth(column, width + columnPadding)
 
     @property
     def currentRange(self) -> str:
@@ -161,6 +182,7 @@ class DropoutsDialog(QDialog):
                 formatTime(record.start),
                 formatTime(record.end),
                 formatDuration(record.durationSeconds),
+                record.networkName,
                 record.routerAnswering,
                 record.note,
             )

@@ -16,7 +16,7 @@ from netScope.models.activeNetwork import ActiveNetworkInfo
 from netScope.models.dropout import DropoutEvent, dropoutEnded, dropoutStarted
 from netScope.models.probeResult import ProbeResult
 from netScope.services import logFolderService, logRetentionService, probeIntervalService
-from netScope.services.monitorWorker import MonitorWorker, createMonitorWorker
+from netScope.services.monitorWorker import MonitorWorker, connectedNetworkName, createMonitorWorker
 from netScope.ui.dropouts.dropoutsDialog import DropoutsDialog
 from netScope.ui.monitor.liveChartWidget import LiveChartWidget
 from netScope.ui.widgets.reportingView import ReportingView
@@ -52,6 +52,8 @@ class MonitorView(ReportingView):
         self._offlineSince: datetime | None = None
         self._activeDropoutStart: datetime | None = None
         self.dropoutsDialog: DropoutsDialog | None = None
+        # Last network seen while connected; a dropout is saved with this name.
+        self._lastConnectedNetwork = ""
 
         self.startStopButton = QPushButton(startText)
         self.startStopButton.setObjectName("startStopButton")
@@ -82,6 +84,11 @@ class MonitorView(ReportingView):
     def setActiveNetwork(self, info: ActiveNetworkInfo) -> None:
         """Show which network is being monitored, on the right of the button row."""
         self.networkLabel.setText(f"Network: {info.displayText()}")
+        name = connectedNetworkName(info)
+        if name:
+            self._lastConnectedNetwork = name
+            if self._worker is not None:
+                self._worker.setNetworkName(name)
 
     @property
     def isRunning(self) -> bool:
@@ -144,6 +151,8 @@ class MonitorView(ReportingView):
         worker.workerError.connect(self.onWorkerError)
         worker.finished.connect(self.onWorkerFinished)
         self._worker = worker
+        if self._lastConnectedNetwork:
+            worker.setNetworkName(self._lastConnectedNetwork)
         self._dropoutCount = 0
         self._offlineSince = None
         self._activeDropoutStart = None
@@ -151,6 +160,10 @@ class MonitorView(ReportingView):
         self._showRunningButton()
         self.reportStatus("Logging started...")
         worker.start()
+
+    def setChartWindowMinutes(self, minutes: int) -> None:
+        """Show this many minutes on the live chart, right away."""
+        self.chart.setWindowMinutes(minutes)
 
     def applySettings(self) -> None:
         """Use the saved settings right away (called after Settings > Save).

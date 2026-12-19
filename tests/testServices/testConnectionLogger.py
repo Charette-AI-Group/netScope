@@ -24,7 +24,7 @@ def testADropoutIsLoggedWhenItStartsAndWhenItEnds(tmp_path) -> None:
     assert kinds == [None, None, dropoutStarted, None, dropoutEnded, None]
     assert len(readCsv(tmp_path / "netScope-2026-12-17.csv")) == 1 + 6 * 3
     dropouts = readCsv(tmp_path / "netScope-dropouts.csv")
-    assert dropouts[1] == [eventStarted, "2026-12-17 08:00:01.000", "", "", "", ""]
+    assert dropouts[1] == [eventStarted, "2026-12-17 08:00:01.000", "", "", "", "", ""]
     assert dropouts[2][:5] == [
         eventEnded,
         "2026-12-17 08:00:01.000",

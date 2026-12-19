@@ -261,9 +261,9 @@ def testTheStubManualShipsWithTheTemplate() -> None:
     assert appConfig.manualPath.read_text(encoding="utf-8").strip()
 
 
-def testNothingIsPublishedUntilTheAuthorSaysSo() -> None:
-    """A new app has no manual online, so the default must not pretend it has."""
-    assert appConfig.manualUrl == ""
+def testTheUserManualOpensTheWebsite() -> None:
+    """Help > User Manual prefers the published website."""
+    assert appConfig.manualUrl == "https://charette-ai-group.github.io/netScope/"
 
 
 def testTheLocalCopyIsOpenedWhenNothingIsPublished(qtbot, monkeypatch) -> None:
@@ -307,7 +307,7 @@ def testAMissingManualLeavesTheReaderAnAddress(qtbot, monkeypatch, tmp_path) -> 
     mainWindow.openManual(publishedIsReachable=False)
 
     assert shown and "gone.md" in shown[0]
-    assert "nothing published" in shown[0]
+    assert "https://charette-ai-group.github.io/netScope/" in shown[0]
 
 
 def testTheCheckRunsOffTheInterfaceThread(qtbot, monkeypatch) -> None:

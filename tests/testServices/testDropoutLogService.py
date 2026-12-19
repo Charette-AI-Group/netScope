@@ -23,7 +23,7 @@ def testAStartedDropoutIsAStartedRow(tmp_path) -> None:
 
     rows = readCsv(tmp_path / "netScope-dropouts.csv")
     assert rows[0] == list(dropoutColumns)
-    assert rows[1] == [eventStarted, "2026-12-17 23:59:58.000", "", "", "", ""]
+    assert rows[1] == [eventStarted, "2026-12-17 23:59:58.000", "", "", "", "", ""]
 
 
 def testAFinishedDropoutIsAnEndedRow(tmp_path) -> None:
@@ -38,6 +38,7 @@ def testAFinishedDropoutIsAnEndedRow(tmp_path) -> None:
         "2026-12-18 00:00:04.500",
         "6.5",
         "Yes",
+        "",
         "",
     ]
 

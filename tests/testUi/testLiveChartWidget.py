@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from datetime import datetime, timedelta
 
+import pytest
+
 from netScope.models.probeResult import ProbeResult
 from netScope.ui.monitor.liveChartWidget import LiveChartWidget
 
@@ -151,3 +153,24 @@ def testColoursFollowThePaletteWithoutErrors(qtbot) -> None:
     chart = makeChart(qtbot)
 
     chart.applyColors()
+
+
+
+def testTheChartWindowCanChangeWhileRunning(qtbot) -> None:
+    chart = makeChart(qtbot)
+    for second in range(0, 601, 10):
+        chart.addRound(sampleRound(second))
+    assert chart.windowSeconds == 300
+
+    chart.setWindowMinutes(2)
+
+    assert chart.windowSeconds == 120
+    left, right = chart.plotItem.viewRange()[0]
+    assert right - left == pytest.approx(120, abs=1)
+    firstTimes = [t for series in [chart._series["Cloudflare"]] for t in series.times]
+    assert min(firstTimes) >= chart._latest - 240 - 1e-6
+
+    chart.setWindowMinutes(10)
+    left, right = chart.plotItem.viewRange()[0]
+    assert chart.windowSeconds == 600
+    assert right - left == pytest.approx(600, abs=1)

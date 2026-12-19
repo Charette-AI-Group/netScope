@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+import pytest
+
 from netScope.models.trafficSample import TrafficSample
 from netScope.ui.activity.trafficChartsWidget import TrafficChartsWidget
 
@@ -118,3 +120,23 @@ def testClearKeepsTheBandOfADropoutStillGoingOn(qtbot) -> None:
     assert charts.bandCount() == 1 and charts.activeBandCount() == 1
     receive, send = charts.bandRegions(at(2))
     assert receive in itemsOf(charts.receivePlot) and send in itemsOf(charts.sendPlot)
+
+
+
+def testTheTrafficWindowCanChangeWhileRunning(qtbot) -> None:
+    from datetime import timedelta
+
+    charts = TrafficChartsWidget()
+    qtbot.addWidget(charts)
+    start = datetime(2026, 12, 18, 7, 0, 0)
+    for second in range(0, 601, 10):
+        charts.addSample(
+            TrafficSample(start + timedelta(seconds=second), "Wi-Fi", 10.0, 2.0, 0, 0, 10.0, 2.0)
+        )
+
+    charts.setWindowMinutes(1)
+
+    assert charts.windowSeconds == 60
+    left, right = charts.receivePlot.viewRange()[0]
+    assert right - left == pytest.approx(60, abs=1)
+    assert min(charts.receiveSeries.times) >= charts._latest - 120 - 1e-6

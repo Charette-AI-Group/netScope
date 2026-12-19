@@ -15,7 +15,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QDialog, QMainWindow, QMessageBox
 
 from netScope import appConfig
-from netScope.services import themeService, windowStateService
+from netScope.services import chartWindowService, themeService, windowStateService
 from netScope.services.activeNetworkWorker import ActiveNetworkWorker
 from netScope.services.manualWorker import ManualWorker
 from netScope.ui.activity.activityView import ActivityView
@@ -53,6 +53,7 @@ class MainWindow(QMainWindow):
         self.networkWorker.networkChanged.connect(self.monitorView.setActiveNetwork)
         self.networkWorker.networkChanged.connect(self.activityView.setActiveNetwork)
         self.networkWorker.start()
+        self.applyChartWindow()
         self.restoreWindow()
 
     def restoreWindow(self) -> None:
@@ -146,7 +147,14 @@ class MainWindow(QMainWindow):
         dialog = SettingsDialog(self)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.monitorView.applySettings()
+            self.applyChartWindow()
             self.showStatus("Settings saved.")
+
+    def applyChartWindow(self) -> None:
+        """Show the saved number of minutes on the charts of both tabs."""
+        minutes = chartWindowService.loadChartWindowMinutes()
+        self.monitorView.setChartWindowMinutes(minutes)
+        self.activityView.setChartWindowMinutes(minutes)
 
     def onThemeChosen(self, theme: str) -> None:
         themeService.saveTheme(theme)

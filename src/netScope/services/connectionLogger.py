@@ -40,6 +40,10 @@ class ConnectionLogger:
         )
         self._lastCleanupDay: date | None = None
 
+    def setNetworkName(self, networkName: str) -> None:
+        """The network in use now; a dropout remembers the last connected one."""
+        self.detector.setNetworkName(networkName)
+
     def setFolder(self, folder: Path) -> None:
         """Send the next rows to another folder (for the Settings menu later)."""
         self.measurementLog.folder = Path(folder)

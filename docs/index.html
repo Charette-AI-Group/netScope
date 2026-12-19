@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetScope — PC Network Activity Monitor</title>
+  <meta name="description"
+    content="NetScope shows your PC's live network speed and the programs that are connected, and records when your internet drops. Free for Windows 10 and 11. All data stays on your PC.">
+  <meta name="author" content="Charette AI Group">
+  <link rel="icon" href="img/icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <nav class="siteNav">
+    <div class="wrap">
+      <a class="brand" href="#top"><img src="img/icon.png" alt="">NetScope</a>
+      <div class="navLinks">
+        <a href="#purpose">Why</a>
+        <a href="#quickstart">Quick start</a>
+        <a href="#manual">Manual</a>
+        <a href="#privacy">Privacy</a>
+        <a class="btnSmall" href="#download">Download<span class="wideOnly"> NetScope</span></a>
+        <a class="btnSmall btnDonate" href="https://www.paypal.com/donate/?hosted_button_id=FEM4WLD7LHY36"
+          target="_blank" rel="noopener">Donate</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ------------------------------------------------------------ hero -->
+  <header class="hero" id="top">
+    <div class="wrap heroGrid">
+      <div>
+        <img class="heroIcon" src="img/icon.png" alt="NetScope icon">
+        <h1>See what your PC's network is doing.</h1>
+        <p class="heroLead">NetScope shows your live download and upload speed, the programs that are
+          connected, and every time your internet drops. It helps you tell a Wi-Fi or router problem
+          apart from a problem with your internet provider.</p>
+        <div class="btnRow">
+          <a class="btn btnPrimary" href="#download">Download free</a>
+          <a class="btn btnGhost" href="#manual">Read the manual</a>
+        </div>
+        <p class="fineprint">Version 0.6.0 &middot; Windows 10 and 11 &middot; installer or portable file &middot;
+          nothing is ever sent anywhere</p>
+      </div>
+      <div>
+        <img class="heroShot" src="img/dropoutsTab.png"
+          alt="The NetScope Dropouts Monitoring tab with the live ping chart and red dropout bands">
+      </div>
+    </div>
+  </header>
+
+  <!-- --------------------------------------------------------- purpose -->
+  <section class="band" id="purpose">
+    <div class="wrap">
+      <div class="bandHead">
+        <h2>Why watch your network?</h2>
+        <p>When a video call freezes or a page will not load, it is hard to know why. Was it the Wi-Fi,
+          the router, or the internet provider? And did it happen before, or only once?</p>
+      </div>
+
+      <p style="max-width:760px">NetScope keeps checking, so you do not have to guess. It tests your
+        router, Cloudflare (1.1.1.1) and Google (8.8.8.8) again and again. If the router still answers
+        while the internet does not, the problem is past your router. If the router does not answer
+        either, the problem is on your side: the PC, the Wi-Fi or the cable.</p>
+
+      <p style="max-width:760px">At the same time, the Activity tab shows how much data goes in and out of
+        your PC, and which programs are connected. Everything is saved on your own PC, in simple CSV files
+        that open in Excel.</p>
+
+      <h3>What people use it for</h3>
+      <div class="cards">
+        <div class="card">
+          <h3>Internet that drops</h3>
+          <p>See when the internet stopped, how long it was down, and which network you were using.</p>
+        </div>
+        <div class="card">
+          <h3>Wi-Fi or provider?</h3>
+          <p>The Router Answering column shows if the problem was on your side or on the internet side.</p>
+        </div>
+        <div class="card">
+          <h3>Slow downloads</h3>
+          <p>Watch the live Receiving and Sending speed charts to see if the speed really drops.</p>
+        </div>
+        <div class="card">
+          <h3>Which program is busy</h3>
+          <p>The Active Connections table lists the programs that are connected, with names and addresses.</p>
+        </div>
+        <div class="card">
+          <h3>Proof for your provider</h3>
+          <p>The dropouts log keeps a history of every dropout, with start time, end time and duration.</p>
+        </div>
+        <div class="card">
+          <h3>Private by design</h3>
+          <p>No account, no ads, no telemetry. Your network data stays on your PC.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------ quick start -->
+  <section class="band alt" id="quickstart">
+    <div class="wrap">
+      <div class="bandHead">
+        <h2>Quick start</h2>
+        <p>From download to your first live charts in about a minute.</p>
+      </div>
+      <div class="manualGrid">
+        <div>
+          <ol class="steps">
+            <li>Download and install NetScope. You can instead run the portable single file,
+              with nothing to install.</li>
+            <li>Open the <strong>Activity Monitoring</strong> tab and click <strong>Start Monitoring</strong>
+              to see your live speed and connections.</li>
+            <li>Open the <strong>Dropouts Monitoring</strong> tab and click <strong>Start Logging</strong>
+              to start checking your connection.</li>
+            <li>Click <strong>Dropouts</strong> to see the list of dropouts.</li>
+            <li>Click <strong>Open Log Folder</strong> to see the CSV log files.</li>
+          </ol>
+          <div class="note">
+            <p><strong>Leave it running.</strong> NetScope can only record a dropout while logging is on.
+              Let it run during the day to see if your internet drops when you are not looking.</p>
+          </div>
+        </div>
+        <div>
+          <img class="heroShot" src="img/activityTab.png"
+            alt="The Activity Monitoring tab with the Receiving and Sending charts and the Active Connections table">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- manual -->
+  <section class="band" id="manual">
+    <div class="wrap">
+      <div class="bandHead">
+        <h2>User manual</h2>
+        <p>Everything NetScope does, in the order you are likely to need it.</p>
+      </div>
+
+      <div class="manualGrid">
+        <aside class="toc">
+          <strong>Contents</strong>
+          <ol>
+            <li><a href="#installing">1. Installing</a></li>
+            <li><a href="#network">2. Which network is used</a></li>
+            <li><a href="#activity">3. Activity Monitoring</a></li>
+            <li><a href="#detailed">4. Detailed Speeds (Admin)</a></li>
+            <li><a href="#dropouts">5. Dropouts Monitoring</a></li>
+            <li><a href="#dropouts-window">6. The Dropouts window</a></li>
+            <li><a href="#logs">7. The log files</a></li>
+            <li><a href="#settings">8. Settings and theme</a></li>
+            <li><a href="#privacy">9. Privacy</a></li>
+            <li><a href="#troubleshooting">10. Troubleshooting</a></li>
+          </ol>
+        </aside>
+
+        <div class="manualBody">
+
+          <!-- 1 -->
+          <section id="installing">
+            <h2>1. Installing</h2>
+            <p>NetScope is self-contained. There is no runtime to add. It runs on Windows 10 and 11.</p>
+            <p>There are two downloads of the same app &mdash; pick whichever suits you:</p>
+            <ul>
+              <li><code>NetScopeSetup-0.6.0.exe</code> installs it properly: a Start menu entry, an
+                optional desktop shortcut, and an entry in <strong>Settings &gt; Apps</strong> to remove it
+                again. It installs for your account only, so no administrator rights are needed. To upgrade,
+                run the newer installer; it replaces the old version and keeps your settings.</li>
+              <li><code>NetScope.exe</code> is the portable version: a single file with nothing to install.
+                Put it anywhere you like &mdash; your desktop, a folder, a USB stick &mdash; and double-click
+                it.</li>
+            </ul>
+            <p>The first time, Windows may show a SmartScreen notice because neither file is code-signed:
+              choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+          </section>
+
+          <!-- 2 -->
+          <section id="network">
+            <h2>2. Which network is used</h2>
+            <p>NetScope shows the network your PC is using, so you can see it at a glance. For example:</p>
+            <p><code>Network: Wi-Fi — NemoStarlink (Router: 192.168.1.1)</code></p>
+            <ul>
+              <li>On the <strong>Dropouts Monitoring</strong> tab, it is shown in bold on the right of the
+                button row.</li>
+              <li>On the <strong>Activity Monitoring</strong> tab, it is shown at the start of the line with
+                the numbers.</li>
+              <li>It updates by itself every couple of seconds, also before you click Start.</li>
+              <li>If the PC is not connected, it shows <code>Network: Offline</code>.</li>
+            </ul>
+          </section>
+
+          <!-- 3 -->
+          <section id="activity">
+            <h2>3. Activity Monitoring</h2>
+            <p>This tab shows live information only. It does not write any log files.</p>
+            <ul>
+              <li>Click <strong>Start Monitoring</strong>. The button turns green. Click
+                <strong>Stop Monitoring</strong> to stop.</li>
+              <li><strong>Adapter:</strong> choose <strong>Auto</strong> or one network adapter. Auto lets
+                NetScope choose the adapter that carries the internet traffic.</li>
+              <li>The line under the buttons shows the current network, the adapter, and the
+                <strong>Receiving</strong> and <strong>Sending</strong> speed in Kbps, with the peak and the
+                total since the start.</li>
+            </ul>
+
+            <figure>
+              <img src="img/activityTab.png" alt="The Activity Monitoring tab">
+              <figcaption>Receiving and Sending charts, with the Active Connections table below.</figcaption>
+            </figure>
+
+            <h3>The live charts</h3>
+            <ul>
+              <li>Two charts: <strong>Receiving</strong> on top (teal) and <strong>Sending</strong> below
+                (orange).</li>
+              <li>The charts show the last 5 minutes by default and move forward by themselves. You can
+                change this in Settings.</li>
+              <li>When Dropouts Monitoring is also running, a light red band appears on both charts where
+                the internet was down.</li>
+            </ul>
+
+            <h3>Active Connections</h3>
+            <p>The table lists which programs are connected to other computers right now. It works without
+              administrator rights.</p>
+            <div class="tableScroll">
+              <table>
+                <tr><th>Column</th><th>What it shows</th></tr>
+                <tr><td><strong>Program</strong></td><td>The program that opened the connection.</td></tr>
+                <tr><td><strong>Destination</strong></td><td>The other computer: its name and address, like
+                  <code>dns.google (8.8.8.8)</code>, or only the address when the name is not known.</td></tr>
+                <tr><td><strong>Port</strong></td><td>The port number on the other computer, for example 443.</td></tr>
+                <tr><td><strong>Protocol</strong></td><td>TCP or UDP.</td></tr>
+                <tr><td><strong>Count</strong></td><td>How many connections of the same kind are open.</td></tr>
+              </table>
+            </div>
+          </section>
+
+          <!-- 4 -->
+          <section id="detailed">
+            <h2>4. Detailed Speeds (Admin)</h2>
+            <p>The <strong>Detailed Speeds (Admin)</strong> button adds the speed of each connection to the
+              table.</p>
+            <ul>
+              <li>Click <strong>Detailed Speeds (Admin)</strong>. Windows asks for administrator permission.</li>
+              <li>The table then also shows <strong>Receiving</strong> and <strong>Sending</strong> in Kbps
+                for each connection, and the busiest connections are at the top.</li>
+              <li>If you click <strong>No</strong> on the Windows question, NetScope stays in the normal mode.</li>
+              <li>Click <strong>Stop Detailed Speeds</strong> to go back to the normal table.</li>
+            </ul>
+          </section>
+
+          <!-- 5 -->
+          <section id="dropouts">
+            <h2>5. Dropouts Monitoring</h2>
+            <p>Open the <strong>Dropouts Monitoring</strong> tab and click <strong>Start Logging</strong>.
+              Click <strong>Stop Logging</strong> to stop.</p>
+
+            <figure>
+              <img src="img/dropoutsTab.png" alt="The Dropouts Monitoring tab with red dropout bands">
+              <figcaption>The ping chart. Light red bands show when the internet was down.</figcaption>
+            </figure>
+
+            <h3>What is tested</h3>
+            <p>Each test round sends a small ping to three places at the same time:</p>
+            <div class="tableScroll">
+              <table>
+                <tr><th>Name</th><th>What it is</th></tr>
+                <tr><td><strong>Router</strong></td><td>Your own router at home. NetScope finds its address by itself.</td></tr>
+                <tr><td><strong>Cloudflare</strong></td><td>A large internet service, address 1.1.1.1</td></tr>
+                <tr><td><strong>Google</strong></td><td>A large internet service, address 8.8.8.8</td></tr>
+              </table>
+            </div>
+
+            <h3>What counts as a dropout</h3>
+            <ul>
+              <li>The internet is down in a round when both Cloudflare and Google do not answer.</li>
+              <li>A dropout starts after 2 down rounds in a row. One lost ping alone is not a dropout.</li>
+              <li>The dropout ends at the first round where Cloudflare or Google answers again.</li>
+            </ul>
+          </section>
+
+          <!-- 6 -->
+          <section id="dropouts-window">
+            <h2>6. The Dropouts window</h2>
+            <p>Click the <strong>Dropouts</strong> button to open it. It updates by itself when a dropout
+              starts or ends.</p>
+
+            <figure>
+              <img src="img/dropoutsWindow.png" alt="The Dropouts window with the Network column">
+              <figcaption>The Dropouts window. You can drag the column borders to change column widths.</figcaption>
+            </figure>
+
+            <ul>
+              <li><strong>Show:</strong> choose <strong>Today</strong>, <strong>Last 7 Days</strong> or
+                <strong>All Time</strong>.</li>
+              <li>The table shows <strong>Start Time</strong>, <strong>End Time</strong>,
+                <strong>Duration</strong>, <strong>Network</strong>, <strong>Router Answering</strong> and
+                <strong>Note</strong>.</li>
+              <li><strong>Network</strong> is the network in use just before the dropout, for example
+                NemoStarlink or Ethernet.</li>
+            </ul>
+
+            <div class="tableScroll">
+              <table>
+                <tr><th>Router Answering</th><th>Meaning</th></tr>
+                <tr><td><strong>Yes</strong></td><td>The router answered the whole time. The problem was after
+                  the router: the internet side.</td></tr>
+                <tr><td><strong>No</strong></td><td>The router did not answer. The problem was on your side:
+                  the PC, Wi-Fi or cable.</td></tr>
+                <tr><td><strong>Partly</strong></td><td>Some of each.</td></tr>
+              </table>
+            </div>
+          </section>
+
+          <!-- 7 -->
+          <section id="logs">
+            <h2>7. The log files</h2>
+            <p>Click <strong>Open Log Folder</strong> to see them in File Explorer. By default they are in
+              <code>Documents\NetScope</code>. All files open in Excel.</p>
+            <div class="tableScroll">
+              <table>
+                <tr><th>File</th><th>What is inside</th></tr>
+                <tr><td><code>netScope-YYYY-MM-DD.csv</code> (one per day)</td><td>Every test: Date Time,
+                  Target, Address, Status, Ping (ms), Error</td></tr>
+                <tr><td><code>netScope-dropouts.csv</code> (one file for all days)</td><td>One Started row and
+                  one Ended row for each dropout: Event, Start Time, End Time, Duration (s),
+                  Router Answering, Note, Network</td></tr>
+              </table>
+            </div>
+            <p>Only Dropouts Monitoring writes log files. The dropouts file is never deleted.</p>
+          </section>
+
+          <!-- 8 -->
+          <section id="settings">
+            <h2>8. Settings and theme</h2>
+            <p>Open <strong>Settings &gt; Settings...</strong> (or press <kbd>Ctrl</kbd>+<kbd>,</kbd>).</p>
+
+            <figure>
+              <img src="img/settingsDialog.png" alt="The Settings window">
+              <figcaption>The Settings window.</figcaption>
+            </figure>
+
+            <div class="tableScroll">
+              <table>
+                <tr><th>Setting</th><th>What it does</th></tr>
+                <tr><td><strong>Test every (seconds)</strong></td><td>How often the connection is tested:
+                  from 0.5 to 60 seconds. Default: 1 second.</td></tr>
+                <tr><td><strong>Chart time window (minutes)</strong></td><td>How many minutes the live charts
+                  on both tabs show: from 1 to 120 minutes. Default: 5 minutes.</td></tr>
+                <tr><td><strong>Log folder</strong></td><td>Where the log files are saved.</td></tr>
+                <tr><td><strong>Keep daily log files (days)</strong></td><td>Daily files older than this are
+                  deleted. 0 = keep forever. Default: 30 days.</td></tr>
+              </table>
+            </div>
+            <p><strong>Help &gt; Theme</strong> chooses light, dark, or the same as Windows.</p>
+          </section>
+
+          <!-- 9 -->
+          <section id="privacy">
+            <h2>9. Privacy</h2>
+            <p>NetScope works only on your PC. It has no account, no ads and no telemetry. It sends small
+              pings to your router, Cloudflare and Google to test the connection, and it looks up names for
+              the addresses in the connections list. It does not send your data to Charette AI Group or to
+              anyone else.</p>
+            <p>The log files and settings stay on your PC. You can delete the log folder at any time.</p>
+          </section>
+
+          <!-- 10 -->
+          <section id="troubleshooting">
+            <h2>10. Troubleshooting</h2>
+
+            <h4>Windows says the app is unrecognised</h4>
+            <p>The download is not code-signed. Choose <strong>More info</strong> then <strong>Run
+              anyway</strong>. To check that the file is genuine, compare its SHA-256 checksum with the one
+              listed in <code>NetScope-checksums.txt</code> on the release page &mdash; in PowerShell,
+              <code>Get-FileHash</code> followed by the file name prints it.</p>
+
+            <h4>The log file is not updated</h4>
+            <p>If a file is open in Excel, Excel locks it. NetScope keeps the new rows and writes them as
+              soon as the file is free.</p>
+
+            <h4>Detailed Speeds does not start</h4>
+            <p>Detailed Speeds needs administrator permission. If you clicked No on the Windows question,
+              click <strong>Detailed Speeds (Admin)</strong> again and choose Yes.</p>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- -------------------------------------------------------- download -->
+  <section class="band alt" id="download">
+    <div class="wrap">
+      <div class="bandHead">
+        <h2>Download NetScope 0.6.0</h2>
+        <p>Free, no account, no ads, no telemetry. Your network data stays on your PC.</p>
+      </div>
+
+      <div class="downloadGrid">
+        <div class="downloadCard">
+          <h3>Windows installer</h3>
+          <p><code>NetScopeSetup-0.6.0.exe</code>, about 44&nbsp;MB, installs it with a Start menu
+            entry &mdash; no administrator rights needed.</p>
+          <a class="btn btnPrimary" href="https://github.com/Charette-AI-Group/netScope/releases/latest">
+            Download for Windows</a>
+        </div>
+        <div class="downloadCard">
+          <h3>Windows portable</h3>
+          <p><code>NetScope.exe</code>, about 62&nbsp;MB, the portable single file: put it anywhere and run it.</p>
+          <a class="btn btnPrimary" href="https://github.com/Charette-AI-Group/netScope/releases/latest">
+            Download portable</a>
+        </div>
+      </div>
+
+      <p class="fineprint">Both links open the GitHub release page &mdash; scroll to <strong>Assets</strong>
+        and pick the file you want. The
+        <a href="https://github.com/Charette-AI-Group/netScope">full source code</a> is public, so anyone
+        can check exactly what the app does.</p>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- donate -->
+  <section class="band" id="donate">
+    <div class="wrap donate">
+      <h2>Support this work</h2>
+      <p>NetScope is free, has no ads, collects nothing about you, and keeps your network data on your own
+        machine. That is how a privacy tool ought to work &mdash; and it is
+        also why tools like it are hard to sustain: there is no data to sell and no subscription to bill, so
+        nothing pays for the work behind them.</p>
+      <p>Small tools take real time to build and, more importantly, to keep alive. Operating systems change,
+        security behaviour shifts underneath them, bugs surface in real use, and features get added because
+        someone asked. A donation, however small, is what makes that continued attention possible &mdash; and
+        it funds the next free tool as well as the upkeep of this one.</p>
+      <p>If NetScope saved you a worry or a wasted hour, please consider chipping in.</p>
+      <div class="btnRow">
+        <a class="btn btnPrimary" href="https://www.paypal.com/donate/?hosted_button_id=FEM4WLD7LHY36"
+          target="_blank" rel="noopener">Donate</a>
+      </div>
+      <p class="fineprint">Secure payment through PayPal &mdash; no account required, any amount appreciated.
+        Thank you for supporting independent, privacy-respecting software.</p>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- footer -->
+  <footer class="siteFooter">
+    <div class="wrap">
+      <div>&copy; 2026 Charette AI Group &middot; NetScope 0.6.0</div>
+      <div>
+        <a href="https://github.com/Charette-AI-Group/netScope">Source</a> &middot;
+        <a href="https://github.com/Charette-AI-Group/netScope/releases/latest">Releases</a> &middot;
+        <a href="https://charette-ai-group.github.io/web/">More from Charette AI Group</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+
+</html>
+

@@ -180,6 +180,10 @@ class ActivityView(ReportingView):
         self.adapterCombo.setCurrentIndex(max(index, 0))
         self.adapterCombo.blockSignals(False)
 
+    def setChartWindowMinutes(self, minutes: int) -> None:
+        """Show this many minutes on both traffic charts, right away."""
+        self.charts.setWindowMinutes(minutes)
+
     @property
     def selectedAdapter(self) -> str:
         data = self.adapterCombo.currentData()

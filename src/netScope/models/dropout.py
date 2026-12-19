@@ -25,6 +25,8 @@ class Dropout:
     routerOkRounds: int = 0
     routerKnownRounds: int = 0
     endedByStop: bool = False
+    # The network in use just before the dropout, for example "NemoStarlink" or "Ethernet".
+    networkName: str = ""
 
     @property
     def durationSeconds(self) -> float | None:

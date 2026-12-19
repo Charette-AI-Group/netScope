@@ -172,12 +172,12 @@ def testTheOpenWindowRefreshesWhenADropoutStartsAndEnds(qtbot, tmp_path) -> None
 
     view.startLogging()
     qtbot.waitUntil(lambda: dialog.table.rowCount() == 1, timeout=5000)
-    assert dialog.table.item(0, 4).text() == "In progress"
+    assert dialog.table.item(0, 5).text() == "In progress"
 
     view.stopLogging()
     qtbot.waitUntil(lambda: not view.isRunning, timeout=5000)
     qtbot.waitUntil(lambda: dialog.table.item(0, 1).text() != "", timeout=5000)
-    assert dialog.table.item(0, 4).text() == "App stopped during dropout"
+    assert dialog.table.item(0, 5).text() == "App stopped during dropout"
 
 
 def testAReadProblemInTheWindowGoesToTheErrorDialogPath(qtbot, tmp_path) -> None:

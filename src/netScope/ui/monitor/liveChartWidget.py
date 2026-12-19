@@ -165,6 +165,13 @@ class LiveChartWidget(QWidget):
             self._activeBandStart = None
         self._refresh()
 
+
+    def setWindowMinutes(self, minutes: float) -> None:
+        """Show this many minutes. Older points and bands outside the kept time go away."""
+        self.windowSeconds = max(1.0, float(minutes) * 60.0)
+        self.keepSeconds = self.windowSeconds * 2
+        self._refresh()
+
     def clear(self) -> None:
         for series in self._series.values():
             series.times.clear()

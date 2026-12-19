@@ -177,3 +177,20 @@ def testAFolderThatCannotBeCreatedIsRefused(qtbot, tmp_path, warnings) -> None:
 
     assert len(warnings) == 1 and "cannot be used" in warnings[0]
     assert dialog.result() != QDialog.DialogCode.Accepted
+
+
+
+def testTheChartWindowSettingIsShownAndSaved(qtbot) -> None:
+    from netScope.services import chartWindowService
+
+    dialog = makeDialog(qtbot)
+    assert dialog.chartWindowSpin.value() == 5
+    assert dialog.chartWindowSpin.minimum() == 1 and dialog.chartWindowSpin.maximum() == 120
+    assert dialog.chartWindowSpin.suffix() == " min"
+
+    dialog.chartWindowSpin.setValue(20)
+    dialog.saveButton.click()
+    assert chartWindowService.loadChartWindowMinutes() == 20
+
+    again = makeDialog(qtbot)
+    assert again.chartWindowSpin.value() == 20

@@ -45,7 +45,8 @@ This tab shows live information only. It does **not** write any log files.
 ### The live charts
 
 - Two charts: **Receiving** on top (teal) and **Sending** below (orange).
-- The charts show the **last 5 minutes** and move forward by themselves.
+- The charts show the **last 5 minutes** by default and move forward by themselves.
+  You can change this in Settings (**Chart time window (minutes)**).
 - When **Dropouts Monitoring** is also running, a **light red band** appears on both charts
   where the internet was down, the same as on the Dropouts chart.
 
@@ -114,7 +115,8 @@ The time for the answer is shown in **ms** (milliseconds, 1000 ms = 1 second). S
 ### The live chart
 
 - One line for each target: **green** = Router, **orange** = Cloudflare, **blue** = Google.
-- The chart shows the **last 5 minutes** and moves forward by itself.
+- The chart shows the **last 5 minutes** by default and moves forward by itself.
+  You can change this in Settings (**Chart time window (minutes)**).
 - The left side is the ping time in ms. The bottom shows the clock time.
 - A **gap** in a line means that target did not answer (the ping failed).
 - A **light red band** shows a dropout. It grows while the dropout is going on and stops
@@ -136,7 +138,10 @@ updates by itself when a dropout starts or ends.
 - The line at the top gives the totals, for example:
   `2 dropouts — Total offline: 1 min 16 s (Router answered: 1, Router down: 1)`
 - The table shows each dropout, newest at the top: **Start Time**, **End Time**,
-  **Duration**, **Router Answering** and **Note**.
+  **Duration**, **Network**, **Router Answering** and **Note**.
+- **Network** is the network in use just before the dropout, for example
+  **NemoStarlink** or **Ethernet**. It is empty for dropouts saved by an older
+  version of NetScope.
 - **Refresh** reads the file again. **Close** closes the window.
 
 **Router Answering** tells you where the problem probably was:
@@ -158,7 +163,7 @@ Click **Open Log Folder** to see them in File Explorer. By default they are in
 | File | What is inside |
 |------|----------------|
 | `netScope-YYYY-MM-DD.csv` (one per day, for example `netScope-2026-12-17.csv`) | Every test: Date Time, Target, Address, Status (OK or Failed), Ping (ms), Error |
-| `netScope-dropouts.csv` (one file for all days) | One **Started** row when a dropout starts and one **Ended** row when it ends: Event, Start Time, End Time, Duration (s), Router Answering, Note |
+| `netScope-dropouts.csv` (one file for all days) | One **Started** row when a dropout starts and one **Ended** row when it ends: Event, Start Time, End Time, Duration (s), Router Answering, Note, Network |
 
 - A new daily file starts by itself after midnight.
 - Rows are saved right away, so nothing is lost if NetScope or the PC stops.
@@ -177,6 +182,7 @@ Open **Settings > Settings...** (or press **Ctrl+,**).
 | **Test every (seconds)** | How often the connection is tested: from 0.5 to 60 seconds. Default: 1 second. |
 | **Log folder** | Where the log files are saved. **Browse...** lets you choose a folder. **Use Default** goes back to Documents\\NetScope. |
 | **Keep daily log files (days)** | Daily files older than this are deleted. **0 = Keep forever**. Default: 30 days. The dropouts file is never deleted. |
+| **Chart time window (minutes)** | How many minutes the live charts on both tabs show: from 1 to 120 minutes. Default: 5 minutes. The charts change right away when you click **Save**. |
 
 Click **Save** to keep the changes, or **Cancel** to forget them. Saved changes are used right
 away, even while logging is running: the next test round uses the new values. NetScope checks
