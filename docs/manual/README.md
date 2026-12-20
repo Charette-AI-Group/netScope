@@ -1,12 +1,13 @@
 # NetScope – User Manual
 
-NetScope watches your PC's network. It has two tabs at the top of the window:
+NetScope watches your PC's network. It has three tabs at the top of the window:
 
 - **Activity Monitoring** shows how much data goes in and out of your PC, live.
 - **Dropouts Monitoring** tests your internet connection and records when the internet
   stops working (a **dropout**).
+- **Logs Review** lets you open one or more saved daily log files and graph them together.
 
-Both tabs show which network your PC is using right now (see **Which network is used**).
+Activity Monitoring and Dropouts Monitoring show which network your PC is using right now (see **Which network is used**).
 
 ## Which network is used
 
@@ -15,7 +16,7 @@ a log file. For example:
 
 `Network: Wi-Fi — NemoStarlink (Router: 192.168.1.1)`
 
-- On the **Dropouts Monitoring** tab, it is shown in **bold** on the right of the button row.
+- On the **Dropouts Monitoring** tab, it is shown in **bold**, centered on its own line under the buttons.
 - On the **Activity Monitoring** tab, it is shown at the start of the line with the numbers.
 - It updates by itself every couple of seconds, also before you click Start. When you switch
   to another network, the text changes by itself.
@@ -172,6 +173,59 @@ Click **Open Log Folder** to see them in File Explorer. By default they are in
 - Old daily files are deleted after the number of days set in Settings (30 days by default).
   The dropouts file is **never** deleted.
 - Only **Dropouts Monitoring** writes log files. **Activity Monitoring** does not.
+
+## Logs Review
+
+The **Logs Review** tab lets you look back at saved daily log files (`netScope-YYYY-MM-DD.csv`)
+without opening Excel.
+
+- The list on the left shows all daily log files in your log folder, newest at the top.
+  Each file is shown by its date, for example `2026-12-19`. When you first open the tab,
+  the newest file is checked and graphed automatically.
+- Check one or more files to graph them together on the same time axis.
+- **Open Files...** lets you add CSV log files from any other folder.
+- **Refresh** reloads the file list from your log folder. **Select All** checks every file
+  in the list; **Clear** unchecks all of them.
+- The line above the chart shows how many files, tests (ping rows) and dropouts are loaded,
+  along with the average ping for each target, for example:
+  `2 files · 3,600 tests · 2 dropouts · Router 2.0 ms · Cloudflare 21.0 ms · Google 24.0 ms`.
+- Any dropouts recorded in `netScope-dropouts.csv` during the loaded time appear as light
+  red bands on the chart, just like on the live tabs.
+- The curves use the same colours as the Dropouts chart: **green** = Router,
+  **orange** = Cloudflare, **blue** = Google. A gap in a line means that target did not answer.
+- Use **Zoom In**, **Zoom Out**, **Pan** and **Reset Zoom** on the top right (or double-click
+  the chart) to inspect any part of the curves. **Reset Zoom** shows the full time span of
+  the loaded files again.
+
+## Zoom and pan the charts
+
+The charts on all three tabs have the same small bar of controls, on the right side of the
+top button row. On the **Activity Monitoring** tab, one bar controls the **Receiving** and
+**Sending** charts together.
+
+From left to right, the bar has:
+
+- **Reset Zoom**: shows the full current time window again and follows the live data again.
+  You can also **double-click** the chart to do the same. Changing **Chart time window
+  (minutes)** in Settings also goes back to the live view.
+- **Zoom In** is on by default, and its button is blue. Drag across a part of the chart to
+  choose a time span. The chart zooms into that time.
+- **Zoom Out**: shows 1.5 times more time around the middle of the view, up to the time kept
+  by the chart.
+- **Pan**: drag the chart sideways with the left mouse button to move along the time axis.
+  The **Pan** button turns blue while it is on. The mouse wheel zooms the time axis in or out
+  around the mouse pointer, whichever tool is on.
+
+Zoom, pan and the mouse wheel only change the time (bottom axis). The left axis always
+fits the curves in the time you see, starting at 0.
+
+When you zoom or move the view, the chart stops following the live data, but new points
+and dropout bands are still drawn. While a chart is zoomed, its background changes colour
+(a light green tint in the light theme, a dark green tint in the dark theme) and **Reset Zoom**
+turns green. After **Reset Zoom**, the background is normal again.
+
+On the **Activity Monitoring** tab, zooming or moving one chart sideways also moves the
+other chart, so both always show the same time.
 
 ## Settings
 

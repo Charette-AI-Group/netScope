@@ -296,3 +296,15 @@ def testApplyingSettingsWhileStoppedIsSafe(qtbot, tmp_path) -> None:
     view.applySettings()
 
     assert errors == [] and not view.isRunning
+
+
+def testTheZoomBarIsRightAlignedOnTheTopButtonRow(qtbot) -> None:
+    view = MonitorView()
+    qtbot.addWidget(view)
+    row = view.layout().itemAt(0).layout()
+    widgets = [row.itemAt(i).widget() for i in range(row.count())]
+
+    assert widgets[:3] == [view.startStopButton, view.dropoutsButton, view.openFolderButton]
+    assert row.itemAt(3).spacerItem() is not None
+    assert widgets[4] is view.chart.zoomBar
+    assert view.networkLabel not in widgets

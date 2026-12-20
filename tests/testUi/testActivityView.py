@@ -276,3 +276,16 @@ def testDetailedSpeedsUnexpectedErrorCallsReportError(qtbot) -> None:
     qtbot.waitUntil(lambda: not view.isDetailedSpeedsRunning, timeout=5000)
     assert errors == [("Detailed Speeds", "Could not start tracing")]
     view.shutdown()
+
+
+def testTheZoomBarIsRightAlignedOnTheTopButtonRow(qtbot) -> None:
+    view = ActivityView()
+    qtbot.addWidget(view)
+    toolbar = view.layout().itemAt(0).widget()
+    row = toolbar.layout()
+    widgets = [row.itemAt(i).widget() for i in range(row.count())]
+
+    assert widgets[0] is view.startStopButton
+    assert widgets[-1] is view.charts.zoomBar
+    assert row.itemAt(row.count() - 2).spacerItem() is not None
+    assert view.charts.layout().count() == 1  # the charts no longer hold the zoom bar

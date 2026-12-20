@@ -6,7 +6,7 @@ NetScope – PC Network Activity Monitor desktop app (PySide6)
 
 ## What it does
 
-NetScope has two tabs:
+NetScope has three tabs:
 
 **Activity Monitoring** (live only, no log files):
 
@@ -27,11 +27,32 @@ NetScope has two tabs:
   (default folder: `Documents\NetScope`).
 - **Dropouts** window: the history of dropouts, with Today / Last 7 Days / All Time filters.
 
-**Both tabs**:
+**Logs Review**:
+
+- Lists the saved daily CSV log files (`netScope-YYYY-MM-DD.csv`), newest first. Check one or
+  more files to graph them together on the same time axis, or use **Open Files...** to add
+  CSV log files from another folder.
+- The summary line shows how many files, tests and dropouts are loaded, and the average ping
+  for each target.
+- Dropouts saved in `netScope-dropouts.csv` during the loaded time show as light red bands.
+
+**Zoom and pan** (on all three tabs):
+
+- The zoom buttons are on the right of the top button row: **Reset Zoom**, **Zoom In**
+  (on by default), **Zoom Out** and **Pan**.
+- With **Zoom In**, drag across a part of the chart to zoom into that time. **Zoom Out** shows
+  1.5 times more time. With **Pan**, drag the chart sideways to move along the time axis.
+  The mouse wheel also zooms the time axis.
+- Zoom and pan only change the time axis. The left axis fits the curves you see.
+- While a chart is zoomed, its background has a light green tint and **Reset Zoom** turns
+  green. Click **Reset Zoom** or double-click the chart to see the full time again.
+
+**Activity Monitoring and Dropouts Monitoring**:
 
 - Show which network the PC is using, for example
   `Network: Wi-Fi — NemoStarlink (Router: 192.168.1.1)`, updated automatically.
-- **Settings** menu: test interval, log folder, and how many days of daily files to keep.
+- **Settings** menu: test interval, log folder, chart time window, and how many days of daily
+  files to keep.
 
 See `docs/manual/README.md` (**Help > User Manual**) for how to use it.
 
@@ -74,7 +95,7 @@ Edit that script and re-run it to change the artwork:
 
 ```powershell
 pytest
-ruff check src tests
+ruff check src tests tools
 ```
 
 ## Structure
@@ -98,6 +119,8 @@ Main parts:
 | Dropout history | `services/dropoutHistoryService.py` |
 | Settings | `services/probeIntervalService.py`, `logFolderService.py`, `logRetentionService.py` |
 | Dropouts Monitoring screen and chart | `ui/monitor/monitorView.py`, `ui/monitor/liveChartWidget.py` |
+| Logs Review tab and chart | `ui/logsReview/logsReviewView.py`, `ui/logsReview/logsChartWidget.py`, `services/logsReview/` |
+| Chart zoom and pan | `ui/widgets/chartZoomBar.py` |
 | Dropouts window | `ui/dropouts/dropoutsDialog.py` |
 | Settings window | `ui/settings/settingsDialog.py` |
 | Activity Monitoring | `services/activity/` (traffic, connections, detailed speeds), `ui/activity/` |

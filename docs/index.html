@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NetScope — PC Network Activity Monitor</title>
   <meta name="description"
-    content="NetScope shows your PC's live network speed and the programs that are connected, and records when your internet drops. Free for Windows 10 and 11. All data stays on your PC.">
+    content="NetScope shows your PC's live network speed and the programs that are connected, and records when your internet drops. Review saved log files on a chart, and zoom into any chart. Free for Windows 10 and 11. All data stays on your PC.">
   <meta name="author" content="Charette AI Group">
   <link rel="icon" href="img/icon.png">
   <link rel="stylesheet" href="style.css">
@@ -42,7 +42,7 @@
           <a class="btn btnPrimary" href="#download">Download free</a>
           <a class="btn btnGhost" href="#manual">Read the manual</a>
         </div>
-        <p class="fineprint">Version 0.6.0 &middot; Windows 10 and 11 &middot; installer or portable file &middot;
+        <p class="fineprint">Version 0.7.0 &middot; Windows 10 and 11 &middot; installer or portable file &middot;
           nothing is ever sent anywhere</p>
       </div>
       <div>
@@ -118,6 +118,9 @@
               to start checking your connection.</li>
             <li>Click <strong>Dropouts</strong> to see the list of dropouts.</li>
             <li>Click <strong>Open Log Folder</strong> to see the CSV log files.</li>
+            <li>Open the <strong>Logs Review</strong> tab to graph one or more saved daily log files.</li>
+            <li>On any tab, drag across a chart to zoom into that time, and click
+              <strong>Reset Zoom</strong> to go back.</li>
           </ol>
           <div class="note">
             <p><strong>Leave it running.</strong> NetScope can only record a dropout while logging is on.
@@ -150,10 +153,12 @@
             <li><a href="#detailed">4. Detailed Speeds (Admin)</a></li>
             <li><a href="#dropouts">5. Dropouts Monitoring</a></li>
             <li><a href="#dropouts-window">6. The Dropouts window</a></li>
-            <li><a href="#logs">7. The log files</a></li>
-            <li><a href="#settings">8. Settings and theme</a></li>
-            <li><a href="#privacy">9. Privacy</a></li>
-            <li><a href="#troubleshooting">10. Troubleshooting</a></li>
+            <li><a href="#logs-review">7. Logs Review</a></li>
+            <li><a href="#zoom">8. Zoom and pan the charts</a></li>
+            <li><a href="#logs">9. The log files</a></li>
+            <li><a href="#settings">10. Settings and theme</a></li>
+            <li><a href="#privacy">11. Privacy</a></li>
+            <li><a href="#troubleshooting">12. Troubleshooting</a></li>
           </ol>
         </aside>
 
@@ -165,7 +170,7 @@
             <p>NetScope is self-contained. There is no runtime to add. It runs on Windows 10 and 11.</p>
             <p>There are two downloads of the same app &mdash; pick whichever suits you:</p>
             <ul>
-              <li><code>NetScopeSetup-0.6.0.exe</code> installs it properly: a Start menu entry, an
+              <li><code>NetScopeSetup-0.7.0.exe</code> installs it properly: a Start menu entry, an
                 optional desktop shortcut, and an entry in <strong>Settings &gt; Apps</strong> to remove it
                 again. It installs for your account only, so no administrator rights are needed. To upgrade,
                 run the newer installer; it replaces the old version and keeps your settings.</li>
@@ -183,8 +188,8 @@
             <p>NetScope shows the network your PC is using, so you can see it at a glance. For example:</p>
             <p><code>Network: Wi-Fi — NemoStarlink (Router: 192.168.1.1)</code></p>
             <ul>
-              <li>On the <strong>Dropouts Monitoring</strong> tab, it is shown in bold on the right of the
-                button row.</li>
+              <li>On the <strong>Dropouts Monitoring</strong> tab, it is shown in bold, centered on its
+                own line under the buttons.</li>
               <li>On the <strong>Activity Monitoring</strong> tab, it is shown at the start of the line with
                 the numbers.</li>
               <li>It updates by itself every couple of seconds, also before you click Start.</li>
@@ -207,8 +212,8 @@
             </ul>
 
             <figure>
-              <img src="img/activityTab.png" alt="The Activity Monitoring tab">
-              <figcaption>Receiving and Sending charts, with the Active Connections table below.</figcaption>
+              <img src="img/activityTab.png" alt="The Activity Monitoring tab with the zoom buttons on the top right">
+              <figcaption>Receiving and Sending charts, with the Active Connections table below. The zoom buttons are on the top right.</figcaption>
             </figure>
 
             <h3>The live charts</h3>
@@ -258,8 +263,8 @@
               Click <strong>Stop Logging</strong> to stop.</p>
 
             <figure>
-              <img src="img/dropoutsTab.png" alt="The Dropouts Monitoring tab with red dropout bands">
-              <figcaption>The ping chart. Light red bands show when the internet was down.</figcaption>
+              <img src="img/dropoutsTab.png" alt="The Dropouts Monitoring tab with the zoom buttons, the centered network line and red dropout bands">
+              <figcaption>The ping chart. Light red bands show when the internet was down. The zoom buttons are on the top right, and the network is shown under the buttons.</figcaption>
             </figure>
 
             <h3>What is tested</h3>
@@ -315,8 +320,59 @@
           </section>
 
           <!-- 7 -->
+          <section id="logs-review">
+            <h2>7. Logs Review</h2>
+            <p>The <strong>Logs Review</strong> tab lets you look back at saved daily log files without
+              opening Excel.</p>
+
+            <figure>
+              <img src="img/logsReviewTab.png" alt="The Logs Review tab with two daily log files checked and the ping chart with a dropout band">
+              <figcaption>Logs Review. Check one or more daily log files on the left to graph them on the right.</figcaption>
+            </figure>
+
+            <ul>
+              <li>The list on the left shows all daily log files in your log folder, newest at the top,
+                by date (for example <code>2026-12-19</code>). When you first open the tab, the newest
+                file is checked and graphed automatically.</li>
+              <li>Check one or more files to graph them together on the same time axis.</li>
+              <li><strong>Open Files...</strong> lets you add CSV log files from any other folder.</li>
+              <li><strong>Refresh</strong> reloads the file list. <strong>Select All</strong> checks every
+                file in the list; <strong>Clear</strong> unchecks all of them.</li>
+              <li>The line above the chart shows how many files, tests and dropouts are loaded, along with
+                the average ping for each target.</li>
+              <li>The curves use the same colours as the Dropouts chart: green = Router, orange =
+                Cloudflare, blue = Google. Dropouts saved during the loaded time appear as light red bands.</li>
+            </ul>
+          </section>
+
+          <!-- 8 -->
+          <section id="zoom">
+            <h2>8. Zoom and pan the charts</h2>
+            <p>The charts on all three tabs have the same small bar of buttons, on the right side of the
+              top button row. On the <strong>Activity Monitoring</strong> tab, one bar controls the
+              <strong>Receiving</strong> and <strong>Sending</strong> charts together.</p>
+            <p>From left to right, the bar has:</p>
+            <ul>
+              <li><strong>Reset Zoom</strong>: shows the full current time again. You can also
+                <strong>double-click</strong> the chart to do the same.</li>
+              <li><strong>Zoom In</strong> is on by default, and its button is blue. Drag across a part of
+                the chart to choose a time span. The chart zooms into that time.</li>
+              <li><strong>Zoom Out</strong>: shows 1.5 times more time around the middle of the view.</li>
+              <li><strong>Pan</strong>: drag the chart sideways with the left mouse button to move along
+                the time axis. The mouse wheel zooms the time axis in or out around the mouse pointer.</li>
+            </ul>
+            <p>Zoom, pan and the mouse wheel only change the time (bottom axis). The left axis always fits
+              the curves in the time you see.</p>
+            <p>While a chart is zoomed, its background gets a light green tint, and
+              <strong>Reset Zoom</strong> turns green. On the live tabs, the chart stops following the
+              live data while you look at a zoomed part, but new points are still drawn. After
+              <strong>Reset Zoom</strong>, the background is normal again and the live charts follow the
+              data again.</p>
+          </section>
+
+          <!-- 9 -->
           <section id="logs">
-            <h2>7. The log files</h2>
+            <h2>9. The log files</h2>
             <p>Click <strong>Open Log Folder</strong> to see them in File Explorer. By default they are in
               <code>Documents\NetScope</code>. All files open in Excel.</p>
             <div class="tableScroll">
@@ -334,7 +390,7 @@
 
           <!-- 8 -->
           <section id="settings">
-            <h2>8. Settings and theme</h2>
+            <h2>10. Settings and theme</h2>
             <p>Open <strong>Settings &gt; Settings...</strong> (or press <kbd>Ctrl</kbd>+<kbd>,</kbd>).</p>
 
             <figure>
@@ -359,7 +415,7 @@
 
           <!-- 9 -->
           <section id="privacy">
-            <h2>9. Privacy</h2>
+            <h2>11. Privacy</h2>
             <p>NetScope works only on your PC. It has no account, no ads and no telemetry. It sends small
               pings to your router, Cloudflare and Google to test the connection, and it looks up names for
               the addresses in the connections list. It does not send your data to Charette AI Group or to
@@ -369,7 +425,7 @@
 
           <!-- 10 -->
           <section id="troubleshooting">
-            <h2>10. Troubleshooting</h2>
+            <h2>12. Troubleshooting</h2>
 
             <h4>Windows says the app is unrecognised</h4>
             <p>The download is not code-signed. Choose <strong>More info</strong> then <strong>Run
@@ -395,14 +451,14 @@
   <section class="band alt" id="download">
     <div class="wrap">
       <div class="bandHead">
-        <h2>Download NetScope 0.6.0</h2>
+        <h2>Download NetScope 0.7.0</h2>
         <p>Free, no account, no ads, no telemetry. Your network data stays on your PC.</p>
       </div>
 
       <div class="downloadGrid">
         <div class="downloadCard">
           <h3>Windows installer</h3>
-          <p><code>NetScopeSetup-0.6.0.exe</code>, about 44&nbsp;MB, installs it with a Start menu
+          <p><code>NetScopeSetup-0.7.0.exe</code>, about 44&nbsp;MB, installs it with a Start menu
             entry &mdash; no administrator rights needed.</p>
           <a class="btn btnPrimary" href="https://github.com/Charette-AI-Group/netScope/releases/latest">
             Download for Windows</a>
@@ -447,7 +503,7 @@
   <!-- ---------------------------------------------------------- footer -->
   <footer class="siteFooter">
     <div class="wrap">
-      <div>&copy; 2026 Charette AI Group &middot; NetScope 0.6.0</div>
+      <div>&copy; 2026 Charette AI Group &middot; NetScope 0.7.0</div>
       <div>
         <a href="https://github.com/Charette-AI-Group/netScope">Source</a> &middot;
         <a href="https://github.com/Charette-AI-Group/netScope/releases/latest">Releases</a> &middot;

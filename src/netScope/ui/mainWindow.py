@@ -21,6 +21,7 @@ from netScope.services.manualWorker import ManualWorker
 from netScope.ui.activity.activityView import ActivityView
 from netScope.ui.dialogs.aboutDialog import showAbout
 from netScope.ui.dialogs.errorDialog import showError
+from netScope.ui.logsReview.logsReviewView import LogsReviewView
 from netScope.ui.monitor.monitorView import MonitorView
 from netScope.ui.settings.settingsDialog import SettingsDialog
 from netScope.ui.widgets.fullWidthTabWidget import FullWidthTabWidget
@@ -36,16 +37,20 @@ class MainWindow(QMainWindow):
 
         self.buildMenuBar()
 
-        # The window holds two tabs; the work lives in the views and services.
+        # The window holds three tabs; the work lives in the views and services.
         self.mainTabs = FullWidthTabWidget()
         self.mainTabs.setObjectName("mainTabs")
         self.activityView = ActivityView()
         self.monitorView = MonitorView()
+        self.logsReviewView = LogsReviewView()
         self.mainTabs.addTab(self.activityView, "Activity Monitoring")
         self.mainTabs.addTab(self.monitorView, "Dropouts Monitoring")
+        self.mainTabs.addTab(self.logsReviewView, "Logs Review")
         self.setCentralWidget(self.mainTabs)
         self.connectView(self.activityView)
         self.connectView(self.monitorView)
+        self.connectView(self.logsReviewView)
+        self.mainTabs.currentChanged.connect(self.onMainTabChanged)
         self.monitorView.reportIdle()
         self.monitorView.dropoutEventOccurred.connect(self.activityView.onDropoutEvent)
         # Checks the current network in the background, also before Start is clicked.
@@ -142,11 +147,16 @@ class MainWindow(QMainWindow):
         """Kept a method so tests can watch for it without a dialog opening."""
         showError(self, title, message)
 
+    def onMainTabChanged(self, index: int) -> None:
+        if self.mainTabs.widget(index) is self.logsReviewView:
+            self.logsReviewView.ensureLoaded()
+
     def onSettings(self) -> None:
         """Open Settings; after Save the new values are used right away."""
         dialog = SettingsDialog(self)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.monitorView.applySettings()
+            self.logsReviewView.onLogFolderChanged()
             self.applyChartWindow()
             self.showStatus("Settings saved.")
 
@@ -222,6 +232,8 @@ class MainWindow(QMainWindow):
         self.monitorView.shutdown()
         # Stops the traffic thread of the Activity Monitoring tab.
         self.activityView.shutdown()
+        # Waits for any background log reader on the Logs Review tab.
+        self.logsReviewView.shutdown()
         if self.manualWorker is not None:
             # Short, but a thread running into interpreter shutdown turns a
             # clean exit into a crash.

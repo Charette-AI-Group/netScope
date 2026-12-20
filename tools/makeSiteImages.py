@@ -9,6 +9,7 @@ temporary settings and a temporary log folder, so it never touches real state.
 
 from __future__ import annotations
 
+import csv
 import math
 import shutil
 import sys
@@ -18,6 +19,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 # The normal Windows platform is used, so the text is drawn with real fonts.
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from netScope import appConfig  # noqa: E402
@@ -30,8 +32,13 @@ from netScope.models.connectionEntry import ConnectionEntry  # noqa: E402
 from netScope.models.dropout import Dropout  # noqa: E402
 from netScope.models.probeResult import ProbeResult  # noqa: E402
 from netScope.models.trafficSample import TrafficSample  # noqa: E402
-from netScope.services import themeService  # noqa: E402
+from netScope.services import logFolderService, themeService  # noqa: E402
 from netScope.services.dropoutLogService import DropoutLog  # noqa: E402
+from netScope.services.measurementLogService import (  # noqa: E402
+    formatTimestamp,
+    measurementColumns,
+    measurementFileName,
+)
 from netScope.ui.mainWindow import MainWindow  # noqa: E402
 
 projectRoot = Path(__file__).resolve().parents[1]
@@ -127,6 +134,7 @@ def fillMonitor(window: MainWindow) -> None:
 
 def writeSampleDropouts() -> None:
     logDir.mkdir(parents=True, exist_ok=True)
+    logFolderService.saveLogFolder(logDir)  # keep the real Documents\NetScope untouched
     log = DropoutLog(logDir)
     today = datetime.now().replace(hour=9, minute=0, second=0, microsecond=0)
     samples = [
@@ -140,6 +148,70 @@ def writeSampleDropouts() -> None:
         log.writeDropout(Dropout(start, networkName=name))
         end = start + timedelta(seconds=seconds)
         log.writeDropout(Dropout(start, end, 4, routerOk, 2, networkName=name))
+
+
+def sampleDayRows(day: datetime, steps: int, downRanges, seed: float):
+    """Made-up ping rows that end at the given moment, one test round every 10 seconds."""
+    rows = []
+    start = day.replace(microsecond=0) - timedelta(seconds=10 * steps)
+    for step in range(steps):
+        moment = start + timedelta(seconds=10 * step)
+        down = any(a <= step <= b for a, b in downRanges)
+        router = 2.0 + math.sin(step / 5 + seed)
+        cloudflare = 21.0 + 4 * math.sin(step / 7 + seed)
+        google = 24.0 + 5 * math.sin(step / 6 + seed + 2)
+        for name, address, ping in (
+            ("Router", "192.168.1.1", router),
+            ("Cloudflare", "1.1.1.1", None if down else cloudflare),
+            ("Google", "8.8.8.8", None if down else google),
+        ):
+            if ping is None:
+                rows.append([formatTimestamp(moment), name, address, "Failed", "", "Timed out"])
+            else:
+                rows.append([formatTimestamp(moment), name, address, "OK", f"{ping:.1f}", ""])
+    return rows
+
+
+def writeSampleDailyLogs() -> None:
+    """Three daily log files for Logs Review, plus two dropouts on the newest day."""
+    logDir.mkdir(parents=True, exist_ok=True)
+    today = datetime.now().replace(microsecond=0)
+    # Yesterday ends at midnight and today starts there, so both files together look continuous.
+    midnight = today.replace(hour=0, minute=0, second=0, microsecond=0)
+    days = [
+        (midnight + timedelta(minutes=40), 240, [(120, 125)], 0.0),
+        (midnight, 240, [(60, 63)], 1.5),
+        (midnight - timedelta(days=2) + timedelta(hours=15), 240, [], 3.0),
+    ]
+    for end, steps, downs, seed in days:
+        # The file that ends at midnight belongs to the day before.
+        day = (end - timedelta(seconds=1)).date()
+        path = logDir / measurementFileName(day)
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(measurementColumns)
+            writer.writerows(sampleDayRows(end, steps, downs, seed))
+    log = DropoutLog(logDir)
+    midnight = today.replace(hour=0, minute=0, second=0, microsecond=0)
+    for begin, seconds, routerOk in (
+        (midnight - timedelta(minutes=30), 40, 0),
+        (midnight + timedelta(minutes=20), 60, 3),
+    ):
+        log.writeDropout(Dropout(begin, networkName="NemoStarlink"))
+        end = begin + timedelta(seconds=seconds)
+        log.writeDropout(Dropout(begin, end, 4, routerOk, 2, networkName="NemoStarlink"))
+
+
+def fillLogsReview(app: QApplication, window: MainWindow) -> None:
+    view = window.logsReviewView
+    window.mainTabs.setCurrentWidget(view)
+    pump(app, 0.5)
+    view.fileList.item(1).setCheckState(Qt.CheckState.Checked)  # also graph yesterday
+    deadline = time.time() + 5
+    while time.time() < deadline and view._worker is not None:
+        pump(app, 0.1)
+    pump(app, 1.0)
+    print("Logs Review summary:", view.summaryLabel.text())
 
 
 def main() -> int:
@@ -178,7 +250,14 @@ def main() -> int:
     saveWidget(dialog, "dropoutsWindow.png")
     dialog.close()
 
+    # Logs Review gets its own sample daily files, after the Dropouts window picture.
+    writeSampleDailyLogs()
+    fillLogsReview(app, window)
+    saveWidget(window, "logsReviewTab.png")
+
     from netScope.ui.settings.settingsDialog import SettingsDialog
+
+    logFolderService.saveLogFolder(None)  # the Settings picture shows the default folder
 
     settings = SettingsDialog(window)
     settings.move(-4000, -4000)

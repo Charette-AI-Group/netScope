@@ -140,3 +140,15 @@ def testTheTrafficWindowCanChangeWhileRunning(qtbot) -> None:
     left, right = charts.receivePlot.viewRange()[0]
     assert right - left == pytest.approx(60, abs=1)
     assert min(charts.receiveSeries.times) >= charts._latest - 120 - 1e-6
+
+
+def testTheTrafficChartsGiveTheirOneZoomBarToTheTab(qtbot) -> None:
+    charts = TrafficChartsWidget()
+    qtbot.addWidget(charts)
+    layout = charts.layout()
+
+    assert layout.count() == 1
+    assert layout.itemAt(0).widget() is charts.graphics
+    assert charts.zoomBar is charts.zoom.bar
+    assert charts.zoom.plots == [charts.receivePlot, charts.sendPlot]
+    assert charts.sendPlot.getViewBox().linkedView(0) is charts.receivePlot.getViewBox()

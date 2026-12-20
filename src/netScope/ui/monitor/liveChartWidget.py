@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from netScope import appConfig
 from netScope.models.probeResult import ProbeResult
+from netScope.ui.widgets.chartZoomBar import ChartZoomController, TimeZoomViewBox, zoomedBackground
 
 nan = float("nan")
 
@@ -89,14 +90,24 @@ class LiveChartWidget(QWidget):
         self._bands: dict[float, _Band] = {}
         self._activeBandStart: float | None = None
 
-        self.plotWidget = pg.PlotWidget(axisItems={"bottom": pg.DateAxisItem(orientation="bottom")})
+        plotItem = pg.PlotItem(
+            viewBox=TimeZoomViewBox(), axisItems={"bottom": pg.DateAxisItem(orientation="bottom")}
+        )
+        self.plotWidget = pg.PlotWidget(plotItem=plotItem)
         self.plotWidget.setObjectName("plotWidget")
         self.plotItem = self.plotWidget.getPlotItem()
         self.plotItem.setLabel("left", yAxisLabel)
         self.plotItem.setLabel("bottom", xAxisLabel)
         self.plotItem.showGrid(x=True, y=True, alpha=0.25)
-        self.plotItem.setMouseEnabled(x=False, y=False)  # the chart follows the live data
-        self.plotItem.hideButtons()
+        self.zoom = ChartZoomController(
+            [self.plotItem],
+            [self.plotWidget],
+            self._applyLiveView,
+            self._fitVisibleY,
+            lambda: self.keepSeconds,
+            self,
+        )
+        self.zoom.zoomStateChanged.connect(self._onZoomStateChanged)
         self.plotItem.setYRange(0, appConfig.liveChartMinTopMs, padding=0)
         self.legend = self.plotItem.addLegend(offset=(10, 10))
 
@@ -112,6 +123,11 @@ class LiveChartWidget(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.plotWidget)
         self.applyColors()
+
+    @property
+    def zoomBar(self):
+        """The zoom controls. The tab puts them on the right of its top button row."""
+        return self.zoom.bar
 
     # ---- what the window can tell the chart ----
 
@@ -170,6 +186,7 @@ class LiveChartWidget(QWidget):
         """Show this many minutes. Older points and bands outside the kept time go away."""
         self.windowSeconds = max(1.0, float(minutes) * 60.0)
         self.keepSeconds = self.windowSeconds * 2
+        self.zoom.leaveZoomIfAsked()  # a new time window is shown in full, live again
         self._refresh()
 
     def clear(self) -> None:
@@ -182,6 +199,7 @@ class LiveChartWidget(QWidget):
         self._bands.clear()
         self._activeBandStart = None
         self._latest = 0.0
+        self.zoom.leaveZoomIfAsked()
 
     # ---- facts about what is drawn (also used by the tests) ----
 
@@ -210,6 +228,9 @@ class LiveChartWidget(QWidget):
         palette = self.palette()
         background = palette.color(QPalette.ColorRole.Base)
         text = palette.color(QPalette.ColorRole.Text)
+        # While zoomed, keep the warm zoomed tint, also after a theme change.
+        if self.zoom.isZoomed:
+            background = zoomedBackground(background)
         self.plotWidget.setBackground(background)
         for axisName in ("left", "bottom"):
             axis = self.plotItem.getAxis(axisName)
@@ -220,6 +241,10 @@ class LiveChartWidget(QWidget):
             pg.mkBrush(QColor(background.red(), background.green(), background.blue(), 200))
         )
         self.legend.setPen(pg.mkPen(QColor(text.red(), text.green(), text.blue(), 80)))
+
+    def _onZoomStateChanged(self, _zoomed: bool) -> None:
+        """Change the chart background as soon as the chart is zoomed or live again."""
+        self.applyColors()
 
     def changeEvent(self, event: QEvent) -> None:
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange):
@@ -253,6 +278,7 @@ class LiveChartWidget(QWidget):
             series.redraw()
         self._updateBands(cutoff)
         self._updateRanges()
+        self.zoom.refreshVisibleY()
 
     def _updateBands(self, cutoff: float) -> None:
         for key in [
@@ -264,10 +290,35 @@ class LiveChartWidget(QWidget):
             band.region.setRegion((self._activeBandStart, max(self._activeBandStart, self._latest)))
 
     def _updateRanges(self) -> None:
-        if self._latest <= 0:
-            return
+        if self._latest <= 0 or self.zoom.isZoomed:
+            return  # while the user looks at a part of the chart, the view stays put
+        self._applyLiveView()
+
+    def _applyLiveView(self) -> None:
+        """Show the full rolling time window, with the Y axis fitted to it."""
+        self.zoom.beginProgrammaticUpdate()
+        try:
+            if self._latest <= 0:
+                self.plotItem.setYRange(0, appConfig.liveChartMinTopMs, padding=0)
+                return
+            self._setLiveRanges()
+        finally:
+            self.zoom.endProgrammaticUpdate()
+
+    def _setLiveRanges(self) -> None:
         since = self._latest - self.windowSeconds
         highest = max((s.highestSince(since) for s in self._series.values()), default=0.0)
         top = max(float(appConfig.liveChartMinTopMs), math.ceil(highest * 1.15))
         self.plotItem.setXRange(since, self._latest, padding=0)
+        self.plotItem.setYRange(0, top, padding=0)
+
+    def _fitVisibleY(self) -> None:
+        """While zoomed, fit the Y axis to the curves inside the visible time."""
+        left, right = self.plotItem.viewRange()[0]
+        highest = 0.0
+        for series in self._series.values():
+            for stamp, value in zip(series.times, series.values, strict=True):
+                if left <= stamp <= right and value == value:
+                    highest = max(highest, value)
+        top = max(float(appConfig.liveChartMinTopMs), math.ceil(highest * 1.15))
         self.plotItem.setYRange(0, top, padding=0)

@@ -7,7 +7,7 @@ from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QUrl, Signal
+from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
@@ -71,18 +71,21 @@ class MonitorView(ReportingView):
         buttonRow.addWidget(self.dropoutsButton)
         buttonRow.addWidget(self.openFolderButton)
         buttonRow.addStretch()
+        buttonRow.addWidget(self.chart.zoomBar)  # zoom controls, right-aligned
+        # The network is shown on its own line under the buttons, as on the Activity tab.
         self.networkLabel = QLabel("Network: ...")
         self.networkLabel.setObjectName("monitorNetworkLabel")
+        self.networkLabel.setAlignment(Qt.AlignmentFlag.AlignCenter)
         font = self.networkLabel.font()
         font.setBold(True)
         self.networkLabel.setFont(font)
-        buttonRow.addWidget(self.networkLabel)
         layout = QVBoxLayout(self)
         layout.addLayout(buttonRow)
+        layout.addWidget(self.networkLabel)
         layout.addWidget(self.chart, stretch=1)
 
     def setActiveNetwork(self, info: ActiveNetworkInfo) -> None:
-        """Show which network is being monitored, on the right of the button row."""
+        """Show which network is being monitored, on the line under the buttons."""
         self.networkLabel.setText(f"Network: {info.displayText()}")
         name = connectedNetworkName(info)
         if name:

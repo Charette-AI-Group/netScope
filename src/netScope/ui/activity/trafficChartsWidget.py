@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from netScope import appConfig
 from netScope.models.trafficSample import TrafficSample
+from netScope.ui.widgets.chartZoomBar import ChartZoomController, TimeZoomViewBox, zoomedBackground
 
 receiveColour = QColor("#14B8A6")  # teal, close to the app icon's pulse
 sendColour = QColor("#F48120")  # orange, as on the Dropouts chart for Cloudflare
@@ -57,6 +58,10 @@ class _Series:
         recent = (v for t, v in zip(self.times, self.values, strict=True) if t >= since)
         return max(recent, default=0.0)
 
+    def highestBetween(self, left: float, right: float) -> float:
+        visible = (v for t, v in zip(self.times, self.values, strict=True) if left <= t <= right)
+        return max(visible, default=0.0)
+
 
 @dataclass(slots=True)
 class _Band:
@@ -92,6 +97,15 @@ class TrafficChartsWidget(QWidget):
         self.receivePlot = self._makePlot(0, receiveLabel)
         self.sendPlot = self._makePlot(1, sendLabel)
         self.sendPlot.setXLink(self.receivePlot)
+        self.zoom = ChartZoomController(
+            [self.receivePlot, self.sendPlot],
+            [self.graphics],
+            self._applyLiveView,
+            self._fitVisibleY,
+            lambda: self.keepSeconds,
+            self,
+        )
+        self.zoom.zoomStateChanged.connect(self._onZoomStateChanged)
 
         self.receiveSeries = _Series(self._makeCurve(self.receivePlot, receiveColour))
         self.sendSeries = _Series(self._makeCurve(self.sendPlot, sendColour))
@@ -101,14 +115,18 @@ class TrafficChartsWidget(QWidget):
         layout.addWidget(self.graphics)
         self.applyColors()
 
+    @property
+    def zoomBar(self):
+        """The zoom controls. The tab puts them on the right of its top button row."""
+        return self.zoom.bar
+
     def _makePlot(self, row: int, label: str) -> pg.PlotItem:
-        plot = self.graphics.addPlot(
-            row=row, col=0, axisItems={"bottom": pg.DateAxisItem(orientation="bottom")}
+        plot = pg.PlotItem(
+            viewBox=TimeZoomViewBox(), axisItems={"bottom": pg.DateAxisItem(orientation="bottom")}
         )
+        self.graphics.addItem(plot, row=row, col=0)
         plot.setLabel("left", label)
         plot.showGrid(x=True, y=True, alpha=0.25)
-        plot.setMouseEnabled(x=False, y=False)
-        plot.hideButtons()
         plot.setYRange(0, minimumTopKbps, padding=0)
         return plot
 
@@ -131,6 +149,7 @@ class TrafficChartsWidget(QWidget):
         """Show this many minutes. Older points and bands outside the kept time go away."""
         self.windowSeconds = max(1.0, float(minutes) * 60.0)
         self.keepSeconds = self.windowSeconds * 2
+        self.zoom.leaveZoomIfAsked()  # a new time window is shown in full, live again
         self._refresh()
 
     def clear(self) -> None:
@@ -142,6 +161,7 @@ class TrafficChartsWidget(QWidget):
         for key in [k for k, band in self._bands.items() if band.end is not None]:
             self._removeBand(key)
         self._latest = 0.0
+        self.zoom.leaveZoomIfAsked()
 
     # ---- dropouts (the same light-red bands as the Dropouts chart) ----
 
@@ -225,12 +245,19 @@ class TrafficChartsWidget(QWidget):
         palette = self.palette()
         background = palette.color(QPalette.ColorRole.Base)
         text = palette.color(QPalette.ColorRole.Text)
+        # While zoomed, keep the warm zoomed tint, also after a theme change.
+        if self.zoom.isZoomed:
+            background = zoomedBackground(background)
         self.graphics.setBackground(background)
         for plot in (self.receivePlot, self.sendPlot):
             for axisName in ("left", "bottom"):
                 axis = plot.getAxis(axisName)
                 axis.setPen(pg.mkPen(text))
                 axis.setTextPen(pg.mkPen(text))
+
+    def _onZoomStateChanged(self, _zoomed: bool) -> None:
+        """Change the chart background as soon as the chart is zoomed or live again."""
+        self.applyColors()
 
     def changeEvent(self, event: QEvent) -> None:
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange):
@@ -239,15 +266,37 @@ class TrafficChartsWidget(QWidget):
 
     def _refresh(self) -> None:
         cutoff = self._latest - self.keepSeconds
+        for series in (self.receiveSeries, self.sendSeries):
+            series.trimBefore(cutoff)
+            series.redraw()
+        self._updateBands(cutoff)
+        if self.zoom.isZoomed:  # while zoomed, the time view stays where the user put it
+            self.zoom.refreshVisibleY()
+        else:
+            self._applyLiveView()
+
+    def _applyLiveView(self) -> None:
+        """Show the full rolling time window, with both Y axes fitted to it."""
         since = self._latest - self.windowSeconds
+        self.zoom.beginProgrammaticUpdate()
+        try:
+            for series, plot in (
+                (self.receiveSeries, self.receivePlot),
+                (self.sendSeries, self.sendPlot),
+            ):
+                top = max(minimumTopKbps, series.highestSince(since) * 1.15)
+                plot.setYRange(0, top, padding=0)
+            if self._latest > 0:
+                self.receivePlot.setXRange(since, self._latest, padding=0)
+        finally:
+            self.zoom.endProgrammaticUpdate()
+
+    def _fitVisibleY(self) -> None:
+        """While zoomed, fit each Y axis to its curve inside the visible time."""
         for series, plot in (
             (self.receiveSeries, self.receivePlot),
             (self.sendSeries, self.sendPlot),
         ):
-            series.trimBefore(cutoff)
-            series.redraw()
-            top = max(minimumTopKbps, series.highestSince(since) * 1.15)
+            left, right = plot.viewRange()[0]
+            top = max(minimumTopKbps, series.highestBetween(left, right) * 1.15)
             plot.setYRange(0, top, padding=0)
-        self._updateBands(cutoff)
-        if self._latest > 0:
-            self.receivePlot.setXRange(since, self._latest, padding=0)

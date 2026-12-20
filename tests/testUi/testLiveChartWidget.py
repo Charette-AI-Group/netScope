@@ -174,3 +174,13 @@ def testTheChartWindowCanChangeWhileRunning(qtbot) -> None:
     left, right = chart.plotItem.viewRange()[0]
     assert chart.windowSeconds == 600
     assert right - left == pytest.approx(600, abs=1)
+
+
+def testThePingChartGivesItsZoomBarToTheTab(qtbot) -> None:
+    chart = makeChart(qtbot)
+    layout = chart.layout()
+
+    assert layout.count() == 1
+    assert layout.itemAt(0).widget() is chart.plotWidget
+    assert chart.zoomBar is chart.zoom.bar
+    assert chart.zoomBar.resetZoomButton.text() == "Reset Zoom"

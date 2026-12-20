@@ -130,7 +130,6 @@ class ActivityView(ReportingView):
         self.showStats(None)
 
         toolbar = QWidget()
-        toolbar.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         buttonRow = QHBoxLayout(toolbar)
         buttonRow.setContentsMargins(0, 0, 0, 0)
         buttonRow.addWidget(self.startStopButton)
@@ -140,6 +139,7 @@ class ActivityView(ReportingView):
         buttonRow.addSpacing(12)
         buttonRow.addWidget(self.detailedSpeedsButton)
         buttonRow.addStretch()
+        buttonRow.addWidget(self.charts.zoomBar)  # zoom controls, right-aligned
         layout = QVBoxLayout(self)
         layout.addWidget(toolbar)
         layout.addWidget(self.statsLabel)

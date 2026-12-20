@@ -10,10 +10,13 @@ from netScope.ui.monitor.monitorView import MonitorView
 nemo = ActiveNetworkInfo("NemoStarlink", "Wi-Fi", "192.168.1.1", True)
 
 
-def testDropoutsTabShowsTheNetworkOnTheRight(qtbot) -> None:
+def testDropoutsTabShowsTheNetworkUnderTheButtons(qtbot) -> None:
     view = MonitorView()
     qtbot.addWidget(view)
     assert view.networkLabel.text() == "Network: ..."
+    layout = view.layout()
+    assert layout.indexOf(view.networkLabel) == 1  # under the button row, above the chart
+    assert layout.indexOf(view.chart) == 2
     view.setActiveNetwork(nemo)
     assert view.networkLabel.text() == "Network: Wi-Fi — NemoStarlink (Router: 192.168.1.1)"
     assert view.networkLabel.font().bold()
