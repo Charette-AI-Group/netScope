@@ -3,6 +3,8 @@ name = "net-scope"
 version = "0.7.0"
 description = "NetScope – PC Network Activity Monitor desktop app (PySide6)"
 requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "PySide6>=6.6,<7",
     "pyqtgraph>=0.13,<1",
